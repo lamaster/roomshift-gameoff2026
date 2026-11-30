@@ -16,6 +16,10 @@ coverage/
 .idea/
 .DS_Store
 *.log
+/scripts/
+/release/
+/itch/
+
 
 # ИИ-помощники и их локальные настройки
 AGENTS.md

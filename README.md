@@ -17,14 +17,16 @@ npm run dev
 
 ## Проверить и собрать
 
-| Команда | Результат |
-| --- | --- |
-| `npm run check` | Проверка типов и ESLint для игрового кода |
-| `npm run build` | Самодостаточная игра в `dist/index.html` |
-| `npx playwright install chromium` | Chromium для прогона кампании |
-| `npm run test:release` | Проверка релизного интерфейса и выбора рендерера в браузере |
-| `npm run test:campaign` | Прохождение восьми комнат в отладочной сборке `dist/debug/index.html` |
-| `npm run pack:itch` | Пересборка и готовый архив `release/Room-Shift-itch.zip` |
+| Команда                           | Результат                                                             |
+| --------------------------------- | --------------------------------------------------------------------- |
+| `npm run check`                   | Проверка типов и ESLint для игрового кода                             |
+| `npm run format`                  | Форматирование исходников и конфигурации через Prettier               |
+| `npm run format:check`            | Проверка форматирования                                               |
+| `npm run build`                   | Самодостаточная игра в `dist/index.html`                              |
+| `npx playwright install chromium` | Chromium для прогона кампании                                         |
+| `npm run test:release`            | Проверка релизного интерфейса и выбора рендерера в браузере           |
+| `npm run test:campaign`           | Прохождение восьми комнат в отладочной сборке `dist/debug/index.html` |
+| `npm run pack:itch`               | Пересборка и готовый архив `release/Room-Shift-itch.zip`              |
 
 Для уже установленного Chromium можно задать `CHROMIUM_PATH` с полным путём к исполняемому файлу. По умолчанию сценарий кампании использует программный рендер. Переменная `CAMPAIGN_RENDERER` принимает также `webgpu` и `webgl2` для прохождения на выбранном API. В Linux без системных библиотек для Chromium Playwright поддерживает `npx playwright install --with-deps chromium`.
 

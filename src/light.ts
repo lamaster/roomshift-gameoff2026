@@ -1,27 +1,44 @@
-import type {GameGPU} from './gpu/renderer';
+import type { GameGPU } from './gpu/renderer';
 import * as T from 'three';
-import {vec,type Cell} from './geometry';
-import {grids,type RoomGrid} from './grid';
-import {daylight,fires,fixtureOrigins,positionViewer,maxPanes,apertureUniformsGLSL} from './apertures';
-import {barsGLSL} from './shafts';
-import {RoomShadows,shadowGLSL,shadowUniforms} from './shadowmaps';
-import {makeStreet,setStreetSky,streetGLSL,streetUniforms} from './street-view';
-import {WindowPortals} from './window-portals';
+import { vec, type Cell } from './geometry';
+import { grids, type RoomGrid } from './grid';
+import { daylight, fires, fixtureOrigins, positionViewer, maxPanes, apertureUniformsGLSL } from './apertures';
+import { barsGLSL } from './shafts';
+import { RoomShadows, shadowGLSL, shadowUniforms } from './shadowmaps';
+import { makeStreet, setStreetSky, streetGLSL, streetUniforms } from './street-view';
+import { WindowPortals } from './window-portals';
 
-export const practical={position:{value:new T.Vector3()},color:{value:new T.Vector3(1,.59,.26)},power:{value:0}};
-const uniforms={
-  practicalPosition:practical.position,practicalColor:practical.color,practicalPower:practical.power,
-  ...daylight,...shadowUniforms,...streetUniforms, fires,fixtureOrigins,
-  cellWidth:{value:grids[3].cellWidth},roomHalfExtent:{value:grids[3].halfExtent},aoExtent:{value:grids[3].aoExtent},
-  atlas:{value:null as T.Texture|null},aoVolume:{value:null as T.Data3DTexture|null},
-  clock:{value:0},rift:{value:0},flash:{value:0},focus:{value:new T.Vector3()},slice:{value:4},
+export const practical = {
+  position: { value: new T.Vector3() },
+  color: { value: new T.Vector3(1, 0.59, 0.26) },
+  power: { value: 0 }
 };
-const vertex=`
+const uniforms = {
+  practicalPosition: practical.position,
+  practicalColor: practical.color,
+  practicalPower: practical.power,
+  ...daylight,
+  ...shadowUniforms,
+  ...streetUniforms,
+  fires,
+  fixtureOrigins,
+  cellWidth: { value: grids[3].cellWidth },
+  roomHalfExtent: { value: grids[3].halfExtent },
+  aoExtent: { value: grids[3].aoExtent },
+  atlas: { value: null as T.Texture | null },
+  aoVolume: { value: null as T.Data3DTexture | null },
+  clock: { value: 0 },
+  rift: { value: 0 },
+  flash: { value: 0 },
+  focus: { value: new T.Vector3() },
+  slice: { value: 4 }
+};
+const vertex = `
 attribute vec3 tint;attribute vec4 response;
 varying vec2 vUv;varying vec3 world;varying vec3 local;varying vec3 norm;varying vec3 restN;varying vec3 dye;varying vec4 fx;varying vec3 portalRay;
 uniform float clock,roomHalfExtent;
 void main(){vec3 lp=position;float aboveFloor=position.y+roomHalfExtent;if(response.w>.5 && aboveFloor < 1.3){float h=smoothstep(.29,.98,aboveFloor);lp.x+=h*(.043*sin(clock*5.3+position.x*16.+position.z*9.)+.020*sin(clock*8.4-position.y*13.));lp.y+=h*.042*sin(clock*6.8+position.x*15.);lp.z+=h*.021*sin(clock*5.9-position.x*11.);}vec4 p=modelMatrix*vec4(lp,1.);world=p.xyz;local=position;restN=normal;norm=normalize(transpose(mat3(viewMatrix))*(normalMatrix*normal));vUv=uv;dye=tint;fx=response;portalRay=response.w<-.5?transpose(mat3(modelMatrix))*(p.xyz-cameraPosition):vec3(0.);gl_Position=projectionMatrix*viewMatrix*p;}`;
-const fragment=`
+const fragment = `
 precision highp float;
 precision highp sampler3D;uniform sampler3D aoVolume;uniform sampler2D atlas;
 uniform mat4 celestialFrame;
@@ -108,29 +125,59 @@ void main(){
  col+=vec3((dither(floor(gl_FragCoord.xy))-.5)*.008);
  gl_FragColor=vec4(col,1.);
 }`;
-export const roomProgram={vertex,fragment};
-export const shader=new T.ShaderMaterial({name:'room',uniforms,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
-export function lighting(renderer:GameGPU|null,room:T.Group,cells:Cell[],low:boolean,grid:RoomGrid=grids[3]){
-  function setRoomBounds(bounds:RoomGrid){
-    uniforms.roomHalfExtent.value=bounds.halfExtent;
-    uniforms.aoExtent.value=bounds.aoExtent;
+export const roomProgram = { vertex, fragment };
+export const shader = new T.ShaderMaterial({
+  name: 'room',
+  uniforms,
+  vertexShader: vertex,
+  fragmentShader: fragment,
+  side: T.DoubleSide
+});
+export function lighting(
+  renderer: GameGPU | null,
+  room: T.Group,
+  cells: Cell[],
+  low: boolean,
+  grid: RoomGrid = grids[3]
+) {
+  function setRoomBounds(bounds: RoomGrid) {
+    uniforms.roomHalfExtent.value = bounds.halfExtent;
+    uniforms.aoExtent.value = bounds.aoExtent;
   }
   setRoomBounds(grid);
-  const layers=makeStreet();
-  const portals=new WindowPortals(renderer,cells,low,grid);
-  let shadows=new RoomShadows(renderer,room,cells,low,grid);
-  function changeRoom(next:T.Group,newCells:Cell[],nextGrid:RoomGrid){
+  const layers = makeStreet();
+  const portals = new WindowPortals(renderer, cells, low, grid);
+  let shadows = new RoomShadows(renderer, room, cells, low, grid);
+  function changeRoom(next: T.Group, newCells: Cell[], nextGrid: RoomGrid) {
     setRoomBounds(nextGrid);
     setStreetSky();
     shadows.dispose();
-    shadows=new RoomShadows(renderer,next,newCells,low,nextGrid);
-    portals.changeRoom(newCells,nextGrid);
+    shadows = new RoomShadows(renderer, next, newCells, low, nextGrid);
+    portals.changeRoom(newCells, nextGrid);
   }
-  function update(time:number,eye:T.Vector3){
-    uniforms.clock.value=time;
+  function update(time: number, eye: T.Vector3) {
+    uniforms.clock.value = time;
     shadows.update();
     positionViewer(eye);
   }
-  return {update,changeRoom,dispose(){shadows.dispose();portals.dispose()},uniforms,layers,get shadows(){return shadows},portals};
+  return {
+    update,
+    changeRoom,
+    dispose() {
+      shadows.dispose();
+      portals.dispose();
+    },
+    uniforms,
+    layers,
+    get shadows() {
+      return shadows;
+    },
+    portals
+  };
 }
-export function fissure(open:number,flash:number,axis:T.Vector3|null,layer:number){uniforms.rift.value=open;uniforms.flash.value=flash;uniforms.focus.value.copy(axis||vec());uniforms.slice.value=axis?layer:4}
+export function fissure(open: number, flash: number, axis: T.Vector3 | null, layer: number) {
+  uniforms.rift.value = open;
+  uniforms.flash.value = flash;
+  uniforms.focus.value.copy(axis || vec());
+  uniforms.slice.value = axis ? layer : 4;
+}

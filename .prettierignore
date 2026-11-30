@@ -1,0 +1,12 @@
+/dist/
+/release/
+/coverage/
+/test-results/
+/playwright-report/
+/tools/
+.*
+!/.prettierrc.json
+AGENTS.md
+AGENTS.override.md
+CLAUDE.md
+GEMINI.md

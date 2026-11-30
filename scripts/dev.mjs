@@ -30,7 +30,9 @@ const server = createServer(async (request, response) => {
     return;
   }
   try {
-    build ??= renderPage().finally(() => { build = undefined; });
+    build ??= renderPage().finally(() => {
+      build = undefined;
+    });
     const content = await build;
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     response.end(request.method === 'HEAD' ? undefined : content);
