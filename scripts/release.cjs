@@ -6,6 +6,82 @@ const { chromium } = require('playwright');
 const url = pathToFileURL(resolve('dist/index.html'));
 url.search = 'inspect';
 
+async function transferCaptureOnMove(page) {
+  await page.locator('#room').evaluate((canvas) => {
+    canvas.addEventListener('pointermove', (e) => document.documentElement.setPointerCapture(e.pointerId), {
+      once: true
+    });
+  });
+}
+
+async function checkStudyDrags(page) {
+  const session = await page.context().newCDPSession(page);
+  const mouse = (type, { x, y }) =>
+    session.send('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      button: type === 'mouseMoved' ? 'none' : 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1
+    });
+  for (const [index, travel] of [1, 1.35].entries()) {
+    await page.waitForFunction(() => window.roomInspect().guide && !document.querySelector('#guide').hidden);
+    const guide = await page.evaluate(() => window.roomInspect().guide);
+    const size = page.viewportSize();
+    const span = Math.max(75, Math.min(152, Math.min(size.width, size.height) * 0.24));
+    const at = (fraction) => ({
+      x: guide.x + guide.dx * span * fraction,
+      y: guide.y + guide.dy * span * fraction
+    });
+    await mouse('mousePressed', guide);
+    await mouse('mouseMoved', at(0.8));
+    if (index === 0) await transferCaptureOnMove(page);
+    await mouse('mouseMoved', at(travel));
+    await page.waitForFunction(() => Math.abs(window.roomInspect().angle) > Math.PI / 2 - 0.01);
+    assert(Math.abs(await page.evaluate(() => window.roomInspect().angle)) <= Math.PI / 2 + 0.001);
+    // A final up sample may differ from the last movement that positioned the layer.
+    await mouse('mouseReleased', index === 0 ? at(travel) : guide);
+    await page.waitForFunction(() => !window.roomInspect().turn);
+    const state = await page.evaluate(() => window.roomInspect());
+    assert.equal(state.moves, index + 1, 'Aligned room layer returned on release');
+    assert.deepEqual(state.undo.at(-1), guide.turn);
+  }
+  await page.waitForFunction(() => {
+    const s = window.objectInspect();
+    return s.id === 'portrait' && s.ready && !s.staged && s.sequence === 'idle';
+  });
+  for (const [index, travel] of [1, 1.15, 2.5].entries()) {
+    const { tile, source, target, seat } = await page.evaluate(() => {
+      const s = window.objectInspect();
+      const tile = s.controls.find((c) => c.id === s.hint.id);
+      const empty = s.seats.find((seat) => !seat.occupied);
+      return { tile: tile.id, source: tile.point, target: empty.point, seat: empty.index };
+    });
+    const at = (fraction) => ({
+      x: source.x + (target.x - source.x) * fraction,
+      y: source.y + (target.y - source.y) * fraction
+    });
+    await mouse('mousePressed', source);
+    await mouse('mouseMoved', at(0.8));
+    if (index === 1) await transferCaptureOnMove(page);
+    await mouse('mouseMoved', at(travel));
+    await page.waitForFunction(
+      ({ tile, target }) => {
+        const p = window.objectInspect().controls.find((c) => c.id === tile).point;
+        return Math.hypot(p.x - target.x, p.y - target.y) < 2;
+      },
+      { tile, target }
+    );
+    await mouse('mouseReleased', index === 2 ? source : at(travel));
+    const position = await page.evaluate(
+      (tile) => window.objectInspect().controls.find((c) => c.id === tile).value,
+      tile
+    );
+    assert.equal(position, seat, 'Seated portrait tile returned on release');
+  }
+  await session.detach();
+}
+
 async function check(browser, scenario) {
   const context = await browser.newContext({
     offline: true,
@@ -78,11 +154,8 @@ async function check(browser, scenario) {
     await page.keyboard.press('Escape');
     if (scenario === 'default' || scenario === 'missing') {
       await page.locator('[data-room="study"]').click();
-      await page.waitForFunction(() => window.roomInspect().guide && !document.querySelector('#guide').hidden);
-      await page.locator('#room').focus();
-      await page.keyboard.press('Enter');
-      await page.waitForFunction(() => window.roomInspect().moves === 1);
-      await page.locator('#pause').click();
+      await checkStudyDrags(page);
+      await page.locator('#objectBack').click();
       assert.equal(await page.locator(excluded).count(), 0);
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
       assert(await page.locator('#renderScale').isVisible());

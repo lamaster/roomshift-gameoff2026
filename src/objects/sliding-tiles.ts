@@ -10,6 +10,7 @@ type TileGesture = {
   axis: Vector2;
   travelled: number;
   engaged: boolean;
+  fraction: number;
 };
 type TileActions = {
   project: (point: Vector3) => Vector2;
@@ -92,7 +93,8 @@ export class SlidingTileView {
       origin: new Vector2(e.clientX, e.clientY),
       axis: this.direction(tile, empty),
       travelled: 0,
-      engaged: false
+      engaged: false,
+      fraction: 0
     };
     this.canvas.setPointerCapture(e.pointerId);
     this.canvas.style.cursor = 'grabbing';
@@ -119,13 +121,13 @@ export class SlidingTileView {
     const directed = along > across * 0.8;
     if (along < threshold * 0.45) g.engaged = false;
     else if (directed && along >= threshold) g.engaged = true;
-    const fraction = directed || g.engaged ? Math.min(1, Math.max(0, along / span)) : 0;
-    this.item.slideToward(g.tile.id, g.empty, fraction);
+    g.fraction = directed || g.engaged ? Math.min(1, Math.max(0, along / span)) : 0;
+    this.item.slideToward(g.tile.id, g.empty, g.fraction);
   }
   up(e: PointerEvent, abort: boolean) {
     const g = this.gesture;
     if (!g || g.pointer !== e.pointerId) return;
-    if (!abort) this.move(e);
+    if (!abort && g.fraction < 0.5) this.move(e);
     const tap = g.travelled <= (e.pointerType === 'touch' ? 9 : 5);
     this.release();
     this.finish(g.tile, !abort && (tap || g.engaged) ? g.empty : this.item.value(g.tile.id));

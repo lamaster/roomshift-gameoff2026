@@ -460,7 +460,8 @@ async function boot() {
     guidedScreen: T.Vector2 | null;
   };
   let drag: Pointer | null = null;
-  const fingers = new Map<number, { x: number; y: number }>(),
+  const canvasPointers = new Map<number, PointerEvent>(),
+    fingers = new Map<number, { x: number; y: number }>(),
     keys = new Set<string>();
   let lastTime = 0,
     renderH = 1,
@@ -1316,6 +1317,7 @@ async function boot() {
     autoHint = 0.7;
   }
   function cancelDrag() {
+    canvasPointers.clear();
     if (drag) {
       if (puzzle.action && !tween) puzzle.cancel();
       drag = null;
@@ -1457,7 +1459,7 @@ async function boot() {
     if (allowed && Math.abs(along) >= drag.threshold) drag.snap = sign;
     else if (!allowed || drag.snap !== sign || Math.abs(along) <= drag.threshold * 0.45) drag.snap = 0;
     const travel = clamp(Math.min(width(), height()) * 0.24, 75, 152);
-    manualTarget = allowed ? (clamp(along / travel, -1.05, 1.05) * Math.PI) / 2 : 0;
+    manualTarget = allowed ? (clamp(along / travel, -1, 1) * Math.PI) / 2 : 0;
   }
   function move(e: PointerEvent) {
     if (mode === 'object') {
@@ -1474,7 +1476,9 @@ async function boot() {
       return;
     }
     if (!fingers.has(e.pointerId)) return;
-    if (!abort) updateRoomPointer(e);
+    // Once the preview is closer to the next stop, only a move while held can pull it back.
+    const pastMidpoint = drag?.style === 'turn' && Math.abs(manualTarget) >= Math.PI / 4;
+    if (!abort && !pastMidpoint) updateRoomPointer(e);
     fingers.delete(e.pointerId);
     if (!drag) return;
     if (drag.style === 'look' && fingers.size) {
@@ -1511,16 +1515,35 @@ async function boot() {
     canvas.classList.remove('drag');
   }
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('pointerdown', down);
-  canvas.addEventListener('pointermove', move);
+  // Capture can transfer to another element before pointerup. Finish the same gesture at the window.
+  function endPointer(e: PointerEvent) {
+    if (canvasPointers.delete(e.pointerId)) up(e, e.type === 'pointercancel');
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    down(e);
+    if (canvas.hasPointerCapture(e.pointerId)) canvasPointers.set(e.pointerId, e);
+  });
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      const last = canvasPointers.get(e.pointerId);
+      if (last) {
+        // If the mouse was released outside the player, finish at its last held position.
+        if (e.pointerType === 'mouse' && !e.buttons) {
+          endPointer(last);
+          return;
+        }
+        canvasPointers.set(e.pointerId, e);
+      }
+      if (last || e.target === canvas) move(e);
+    },
+    true
+  );
   canvas.addEventListener('pointerleave', () => {
     if (mode === 'object') objectView.leaveHover();
   });
-  canvas.addEventListener('pointerup', (e) => up(e));
-  canvas.addEventListener('pointercancel', (e) => up(e, true));
-  canvas.addEventListener('lostpointercapture', (e) => {
-    if (mode === 'object' || fingers.has(e.pointerId)) up(e as PointerEvent, true);
-  });
+  window.addEventListener('pointerup', endPointer, true);
+  window.addEventListener('pointercancel', endPointer, true);
   function canCompare() {
     return (
       !sheet &&
@@ -2046,11 +2069,12 @@ async function boot() {
   window.addEventListener('blur', () => {
     objectView.cancel();
     keys.clear();
-    if (drag) cancelDrag();
+    cancelDrag();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       objectView.cancel();
+      cancelDrag();
       if (!sheet && ['intro', 'play', 'reference', 'restore'].includes(mode)) showSheet('pause');
       sound.hush();
     } else lastTime = 0;
@@ -2066,7 +2090,7 @@ async function boot() {
   });
   window.addEventListener('resize', () => {
     objectView.cancel();
-    if (drag) cancelDrag();
+    cancelDrag();
     resize();
   });
   function tick(now: number) {
