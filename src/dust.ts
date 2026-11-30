@@ -163,6 +163,8 @@ void main(){
   gl_FragColor=vec4(scatterColor,alpha);
 }
 `
+export const dustProgram={vertex:vertexShader,fragment:fragmentShader};
+
 
 function spriteMask(kind:number,x:number,y:number,variation:number,pulse:number,fw:number){
   if(kind===0){
@@ -229,7 +231,7 @@ export function dust(scene:T.Scene,low:boolean,grid:RoomGrid=grids[3]) {
   const positionsAttr=setAttribute('position',pos,3),sizesAttr=setAttribute('size',sizes,1)
   const alphaAttr=setAttribute('opacity',alpha,1),marksAttr=setAttribute('dustMark',marks,4)
   const uniforms={...daylight,...shadowUniforms,fires,clock:{value:0},pixelHeight:{value:720}}
-  const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,depthTest:true})
+  const material=new T.ShaderMaterial({name:'dust',uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,depthTest:true})
   const points=new T.Points(geo,material)
   points.frustumCulled=false;points.renderOrder=3;scene.add(points)
   const sampled: DustLight={sun:0,hearth:0,lamplight:0}

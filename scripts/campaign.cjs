@@ -16,10 +16,13 @@ const rooms = [
   ['gamesroom', 'tableautomaton']
 ];
 
-const htmlPath = resolve(process.argv[2] || 'dist/index.html');
+const htmlPath = resolve(process.argv[2] || 'dist/debug/index.html');
 const reportPath = process.argv[3] ? resolve(process.argv[3]) : null;
+const renderer = process.env.CAMPAIGN_RENDERER || 'software';
+assert(['software', 'webgpu', 'webgl2'].includes(renderer), 'Unknown campaign renderer');
 const url = pathToFileURL(htmlPath);
-url.search = 'inspect&render=software&air=0&dust=0';
+url.search = renderer === 'software' ? 'inspect&render=software&air=0&dust=0' :
+  renderer === 'webgl2' ? 'inspect&render=webgl2' : 'inspect';
 
 async function runCampaign() {
   const report = {
@@ -31,7 +34,7 @@ async function runCampaign() {
   };
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--disable-gpu', '--disable-dev-shm-usage']
+    args: renderer === 'software' ? ['--disable-gpu', '--disable-dev-shm-usage'] : ['--disable-dev-shm-usage']
   });
 
   try {
@@ -139,6 +142,8 @@ async function runCampaign() {
 
     await page.goto(url.href);
     await boot();
+    report.renderer = await page.evaluate(() => document.body.dataset.renderer);
+    assert.equal(report.renderer, renderer);
     const titles = rooms.map(([room]) => room);
     const cards = await roomCards();
     assert.deepEqual(cards.map(card => card.room), titles);

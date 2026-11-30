@@ -1,5 +1,7 @@
-import {icon,objectIcon,showGesture,mechanismGesture} from './pictograms';
+import {icon,objectIcon} from './pictograms';
 import {SoftwareView} from './software';
+import {createRenderer} from './renderer';
+import {WebGPUView} from './gpu/renderer';
 import * as T from 'three';
 import {vec, type Cell} from './geometry';
 import {doorZ,hingeZ} from './shell';
@@ -26,21 +28,20 @@ import {buildRoomCards} from './room-cards';
 import {bindFullscreen} from './fullscreen';
 import {RoomComparison} from './room-comparison';
 import {Puzzle,inverse,sameTurn, type Turn} from './puzzle';
+declare const __DEBUG_CONTROLS__: boolean;
+
 const copy={
   resume:'Continue',
   roomList:'Room selection',
   cleared:'Completed',
   lesson:'Tutorial',
-  revisit:'Replay the tutorial',
   lessonFirst:'Drag the marked row along the arrow and release.',
   lessonSecond:'Bring the second layer back along the new arrow.',
   lessonWait:'The key turns in the lock.',
   lessonDoor:'The door swings open.',
-  lessonKey:'Press Enter to use the keyboard.',
   lessonWrong:'Drag any part of the marked layer along the arrow.',
   mute:'Mute sound',
   unmute:'Enable sound',
-  how:'Controls',
   settings:'Settings',
   autoFovTitle:'Restore the default field of view',
   pause:'Pause',
@@ -55,14 +56,10 @@ const copy={
   turnOn:'Shift mode · drag a piece of the room',
   again:'Restart chapter',
   home:'Title screen',
-  helpGrab:'Drag a wall or a piece of furniture. Release to lock the turn.',
-  helpLook:'Right-drag or use WASD to look around.',
-  helpTouch:'Drag with two fingers to look around.',
-  helpKeys:'H · hint   Z · undo   Esc · pause',
   close:'Back',
   final:'The End',
   replay:'Play again',
-  error:'This room needs WebGL 2. Enable hardware acceleration in your browser and reload.'
+  error:'This room needs WebGPU or WebGL 2. Enable hardware acceleration in your browser and reload.'
 };
 const get=(key:string)=>document.getElementById(key)!;
 const btn=(key:string)=>get(key) as HTMLButtonElement;
@@ -114,7 +111,7 @@ try{
   localStorage.removeItem('vesper-room-v1-objects-v2');
 }catch{}
 type Mode='menu'|'workshop'|'object'|'arrival'|'intro'|'play'|'reference'|'rejoin'|'restore'|'exit'|'end';
-let mode:Mode='menu',sheet:'help'|'settings'|'pause'|'end'|null=null,stage=jamStages[0],ready=false;
+let mode:Mode='menu',sheet:'settings'|'pause'|'end'|null=null,stage=jamStages[0],ready=false;
 let chapterLayer:ChapterLayer='room',objectMoves=0;
 let lessonActive=false,lessonStep=0;
 let modalReturn:'pause'|null=null,lookMode=false,captionTill=0,elapsed=0,localTime=0,film=0;
@@ -149,16 +146,16 @@ function refresh(){
   const room=rooms[stage];
   if(!catalogue&&mode!=='object')label('room',room.name.en);
   label('sound',sound.enabled?copy.mute:copy.unmute);get('soundIcon').setAttribute('href',sound.enabled?'#i-audio':'#i-mute');btn('sound').setAttribute('aria-pressed',String(sound.enabled));
-  label('help',copy.how);label('settings',copy.settings);label('pause',copy.pause);label('hint',copy.hint);label('undo',copy.undo);
+  label('settings',copy.settings);label('pause',copy.pause);label('hint',copy.hint);label('undo',copy.undo);
   label('reloadGame','Reload');
   const inspecting=mode==='reference';
   btn('assembled').setAttribute('aria-pressed',String(inspecting));
   label('assembled',inspecting?copy.backToPuzzle:copy.showAssembled);
   document.body.classList.toggle('assembled-view',inspecting);
   show('undo',mode==='play'&&chapterLayer==='room');show('hint',mode==='play'&&chapterLayer==='room');
-  show('actions',chapterLayer==='room'&&(mode==='intro'||mode==='play'||inspecting));show('help',catalogue);show('settings',catalogue);show('sound',mode!=='object'&&mode!=='end');show('pause',!['menu','end','arrival','exit','workshop','object'].includes(mode));show('hudName',teaching);
+  show('actions',chapterLayer==='room'&&(mode==='intro'||mode==='play'||inspecting));show('settings',catalogue);show('sound',mode!=='object'&&mode!=='end');show('pause',!['menu','end','arrival','exit','workshop','object'].includes(mode));show('hudName',teaching);
   if(sheet||!['play','reference','restore'].includes(mode))show('roomObjectTag',false);
-  if(catalogue||sheet||!['intro','play','object'].includes(mode)){show('autoAssemble',false);show('autoLose',false);}
+  if(__DEBUG_CONTROLS__&&(catalogue||sheet||!['intro','play','object'].includes(mode))){show('autoAssemble',false);show('autoLose',false);}
   document.body.classList.toggle('menu',catalogue);document.body.classList.toggle('object-open',mode==='object');document.body.classList.toggle('modal',!!sheet);document.body.classList.toggle('settings-open',sheet==='settings');
 }
 refresh();
@@ -170,14 +167,11 @@ window.addEventListener('storage',event=>{
   }
   if(mode==='menu'||mode==='workshop')refresh();
 });
-const canvas=get('room') as HTMLCanvasElement;
 async function boot(){
-  let renderer:T.WebGLRenderer|SoftwareView;
-  const softwareOnly=new URLSearchParams(location.search).get('render')==='software';
-  try {
-    const gl=softwareOnly?null:canvas.getContext('webgl2',{alpha:false,antialias:false,stencil:false,powerPreference:'high-performance'});
-    renderer=gl?new T.WebGLRenderer({canvas,context:gl,alpha:false,antialias:false,stencil:false}):new SoftwareView(canvas);
-  }catch{show('fallback',true);set('errorMsg',copy.error);return}
+  const renderer=await createRenderer(get('room') as HTMLCanvasElement);
+  const canvas=renderer instanceof SoftwareView?renderer.canvas:renderer.domElement;
+  const backend=renderer instanceof WebGPUView?'webgpu':renderer instanceof SoftwareView?'software':'webgl2';
+  document.body.dataset.renderer=backend;
   document.body.classList.toggle('cpu',renderer instanceof SoftwareView);renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x181924,1);
   const defaultFov=80;
   const scene=new T.Scene();const cam=new T.PerspectiveCamera(defaultFov,1,.055,32);cam.rotation.order='YXZ';
@@ -192,7 +186,7 @@ async function boot(){
   scene.add(world.root);
   const diagnostics=new URLSearchParams(location.search);
   const airEnabled=!(diagnostics.has('inspect')&&diagnostics.get('air')==='0');
-  const gpu=renderer instanceof T.WebGLRenderer?renderer:null;
+  const gpu=renderer instanceof SoftwareView?null:renderer;
   let light=lighting(gpu,world.root,world.cells,low,world.grid);
   const atmosphere=gpu?new RoomAir(gpu,low,airEnabled):null;
   if(gpu)gpu.info.autoReset=false;
@@ -244,7 +238,6 @@ async function boot(){
   let inbound:ReturnType<typeof arrivalPose>=null;
   let completedHouse=false,streetBellRung=false;
   const courtyardSight=vec(),arcadeSight=vec();
-  let returnChapter:number|null=null;
   let practiceExit:string|null=null;
   let eye=startPos.clone(),aimYaw=0,aimPitch=0,yaw=0,pitch=0,clock=0,shock=0,flash=0;
   const entryAim=vec(),lockApproach=vec(),lockView=vec(),lockBend=vec(),lockTarget=vec(),liftTarget=vec();
@@ -269,8 +262,8 @@ async function boot(){
   const preference=read('render-scale');
   let renderScale=preference===.75||preference===.5?preference:1;
   scalePicker.value=String(renderScale);
-  const glContext=gpu?.getContext();
-  const maximumEdge=glContext?Math.min(gpu!.capabilities.maxTextureSize,glContext.getParameter(glContext.MAX_RENDERBUFFER_SIZE)):16384;
+  const glContext=gpu instanceof T.WebGLRenderer?gpu.getContext():null;
+  const maximumEdge=glContext?Math.min(gpu!.capabilities.maxTextureSize,glContext.getParameter(glContext.MAX_RENDERBUFFER_SIZE)):(gpu?.capabilities.maxTextureSize??16384);
   function face(target:T.Vector3,immediate=false){const d=target.clone().sub(eye).normalize();aimYaw=Math.atan2(-d.x,-d.z);aimPitch=Math.asin(d.y);if(immediate){yaw=aimYaw;pitch=aimPitch}}
   function positionRoomCamera(){
     const offset=world.grid.wallOffset;
@@ -407,6 +400,7 @@ async function boot(){
     return last?inverse(last):null;
   }
   function syncAutoControl(){
+    if(!__DEBUG_CONTROLS__)return;
     const object=mode==='object'?objectView.item:null;
     const room=chapterLayer==='room'&&(mode==='intro'||mode==='play');
     const match=!!object?.design.instrument?.lossHint;
@@ -522,7 +516,6 @@ async function boot(){
     if(mode==='object'&&objectView.item)objectView.close();
     updateFieldOfView();
     chapterLayer='room';objectMoves=0;roomAuto=false;roomBeat=0;
-    if(menu&&returnChapter!==null){stage=returnChapter;returnChapter=null}
     const fromMenu=mode==='menu'&&roomStage===stage;
     if(!throughDoor)adjacent.clear();
     if(!menu)selectRoom();
@@ -539,13 +532,13 @@ async function boot(){
     inbound=throughDoor?arrivalPose(rooms[roomStage].key,world.grid):null;
     poseArrivalDoor(world.root,rooms[roomStage].key,world.grid,inbound?1:0,!!inbound,!inbound||!adjacent.closeBehind(1));
     completedHouse=false;streetBellRung=false;practiceExit=null;film=0;
-    lessonActive=!menu&&stage===0&&(returnChapter!==null||!clearedRooms.has(jamStages[0]));lessonStep=0;
+    lessonActive=!menu&&stage===0&&!clearedRooms.has(jamStages[0]);lessonStep=0;
     eye.copy(inbound?.eye??(menu?startPos:introEye));face(inbound?.aim??(menu?startAim:entryAim),true);
     mode=menu?'menu':inbound?'arrival':'intro';introIndex=0;introCracked=false;
     message('',0);showSheet(null);refresh();btn('undo').disabled=true;
   }
   function leaveRun(){
-    returnChapter=null;stage=jamStages[0];
+    stage=jamStages[0];
     entry(true);
   }
   function startChapter(throughDoor=false){
@@ -695,7 +688,7 @@ async function boot(){
   function exitRoom(){
     const board=chapterBoard();
     if(mode!=='restore'||chapterLayer!=='door'||doorAimTime!==2||!puzzle.solved()||board&&(!board.finished||board.design.pickup&&!board.keyTaken))return;
-    if(returnChapter===null&&practiceExit===null){
+    if(practiceExit===null){
       if(!clearedRooms.has(stage)){
         clearedRooms.add(stage);save(milestone(stage),true);
       }
@@ -725,7 +718,6 @@ async function boot(){
       const next=objectCards[index+1];
       navigateObject(next&&roomAvailable(next.index)?next.design.id:'');return;
     }
-    if(returnChapter!==null){leaveRun();return}
     if(completedHouse){
       mode='end';film=0;menuFrameDirty=true;houseMusic.enter(null);refresh();showSheet('end');return;
     }
@@ -965,8 +957,10 @@ async function boot(){
       tag.onclick=()=>inspectRoomObject(it);tag.hidden=false;
     }
   }
-  btn('autoAssemble').onclick=()=>toggleAuto('solve');
-  btn('autoLose').onclick=()=>toggleAuto('lose');
+  if(__DEBUG_CONTROLS__){
+    btn('autoAssemble').onclick=()=>toggleAuto('solve');
+    btn('autoLose').onclick=()=>toggleAuto('lose');
+  }
   btn('benchEntry').onclick=()=>{sound.init();navigateObject('');};btn('roomTab').onclick=()=>backToCatalogue(null);
   objectCards.forEach(({button,design})=>button.onclick=()=>{sound.init();navigateObject(design.id);});
   window.addEventListener('hashchange',()=>applyRoute(workshopFragment()));
@@ -1007,36 +1001,12 @@ async function boot(){
     body.replaceChildren();get('sheetButtons').replaceChildren();show('guide',false);get('sheet').dataset.kind=kind;
     if(kind==='settings'){
       set('sheetTitle',copy.settings);updateFieldOfView();modalButton(copy.close,'check',closeSettings,true);
-    }else if(kind==='help'){
-      set('sheetTitle',copy.how);
-      const mechanism=(mode==='object'&&objectView.item?.design)||(chapterLayer==='mechanism'?chapterBoard()?.design:undefined);
-      if(mechanism){
-        showGesture(body,mechanismGesture(mechanism.id),mechanism.goal[1]);
-      }else if(mode==='workshop'){
-        showGesture(body,'slide','Slide a piece or choose its destination.');
-        showGesture(body,'ring','Turn a part to its next position.');
-      }else{
-        showGesture(body,small?'pan':'lookMouse',small?copy.helpTouch:copy.helpLook);
-        showGesture(body,'roomslice',copy.helpGrab);
-      }
-      const instructions=document.createElement('p');instructions.className='sr-only';
-      if(mechanism?.placement&&!mechanism.placement.slide){
-        instructions.textContent='Tab to a gear and press Enter to pick it up. Tab to a free spindle and press Enter to place it.';
-      }else{
-        instructions.textContent=mechanism||mode==='workshop'?'Tab selects a part. Enter operates it. Arrow keys choose a direction.':copy.helpKeys+' · '+copy.lessonKey;
-      }
-      if(mechanism?.diagnose)instructions.textContent+=' The first hint tests the mechanism. The second shows a move.';
-      if(!fullscreenButton.disabled)instructions.textContent+=' F toggles fullscreen.';
-      body.append(instructions);
-      modalButton(copy.close,'check',closeHelp,true);
-      if(mode!=='workshop'&&clearedRooms.has(jamStages[0])&&returnChapter===null)modalButton(copy.revisit,'replay-lesson',()=>{returnChapter=stage;stage=0;entry();sound.init()});
     }else if(kind==='pause'){
       set('sheetTitle',copy.pause);modalButton(copy.resume,'play',()=>showSheet(null),true);
       if((mode==='reference'||!tween)&&(mode==='play'||mode==='reference'||mode==='restore')){
         for(const it of mounted.values())if(canInspect(it))modalButton(('Inspect · ')+it.design.name[1],objectIcon(it.design.id),()=>inspectRoomObject(it));
       }
       modalButton(copy.settings,'settings',openSettings);
-      modalButton(copy.how,'help',()=>{modalReturn='pause';showSheet('help')});
       modalButton(copy.again,'reset',()=>restart(stage));
       modalButton(copy.home,'home',()=>{
         if(practiceExit!==null){showSheet(null);navigateObject('');return;}
@@ -1056,10 +1026,6 @@ async function boot(){
       first?.focus({preventScroll:true});
     });
   }
-  function closeHelp(){
-    showSheet(modalReturn);
-    if(mode==='menu'||mode==='workshop')btn('help').focus({preventScroll:true});
-  }
   function openSettings() {
     if(mode==='menu'&&roomStage!==stage){selectRoom();entry(true);}
     if(mode==='workshop'){eye.copy(startPos);face(startAim,true);menuFrameDirty=true;}
@@ -1071,8 +1037,8 @@ async function boot(){
     if (!modalReturn) btn('settings').focus({preventScroll:true});
   }
   btn('settings').onclick=openSettings;
-  btn('help').onclick=()=>{modalReturn=null;showSheet('help')};btn('pause').onclick=()=>showSheet('pause');
-  function escape(){if(sheet==='settings')closeSettings();else if(sheet==='help')closeHelp();else if(sheet==='pause')showSheet(null);else if(!sheet&&mode==='reference')toggleAssembled();else if(!sheet&&['intro','play','rejoin','restore'].includes(mode))showSheet('pause')}
+  btn('pause').onclick=()=>showSheet('pause');
+  function escape(){if(sheet==='settings')closeSettings();else if(sheet==='pause')showSheet(null);else if(!sheet&&mode==='reference')toggleAssembled();else if(!sheet&&['intro','play','rejoin','restore'].includes(mode))showSheet('pause')}
   window.addEventListener('keydown',e=>{
     if(fullscreenKey(e)||e.code==='Enter'&&e.target===fullscreenButton)return;
     if(!sheet&&mode==='object'){
@@ -1096,7 +1062,7 @@ async function boot(){
     if(mode==='menu'&&e.code==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();startChapter();return}
     if(e.code==='Enter'&&e.target===btn('roomObjectTag'))return;
     if(mode!=='play'&&mode!=='reference')return;
-    if(roomAuto||e.target===btn('autoAssemble')||e.target===btn('autoLose')||e.target===btn('matchRewind'))return;
+    if(e.target===btn('matchRewind')||__DEBUG_CONTROLS__&&(roomAuto||e.target===btn('autoAssemble')||e.target===btn('autoLose')))return;
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS'].includes(e.code)){keys.add(e.code);e.preventDefault()}
     if(chapterLayer==='mechanism'&&chapterBoard()&&mode==='play'&&e.code==='Enter'&&e.target===canvas){e.preventDefault();inspectRoomObject(chapterBoard()!);return;}
     if(mode==='reference'||chapterLayer!=='room'||e.repeat||(e.code==='Enter'&&e.target===btn('assembled')))return;
@@ -1137,7 +1103,7 @@ async function boot(){
       if(mode==='arrival')arriveTick();
       else if(mode==='intro')introTick(dt);
       if(mode==='play'){
-        if(chapterLayer==='room')autoRoomTick(dt);
+        if(__DEBUG_CONTROLS__&&chapterLayer==='room')autoRoomTick(dt);
         if(!roomAuto&&chapterLayer==='room'&&lessonActive&&!lookMode&&!hintTurn&&!drag&&!tween&&!keys.size){autoHint-=dt;if(autoHint<=0)placeHint()}
         if(drag?.style==='turn'&&puzzle.action){
           const old=puzzle.angle;const follow=1-Math.exp(-21*dt);const target=old+(manualTarget-old)*follow;
@@ -1247,7 +1213,7 @@ async function boot(){
         capsuleScreen:(()=>{const p=it?.design.installation?.follow?.(it.pose.value,it.phase);return p?screen(it!.world(p)):null;})(),
         controls:it?.design.controls.map(c=>{const start=it.value(c.id),delta=difference(c,start,c.goal);return {id:c.id,center:it.anchor(c.id).toArray(),point:screen(it.anchor(c.id)),notches:!it.design.instrument&&!c.pivot&&!it.design.placement?Array.from({length:c.max-c.min+1},(_,j)=>screen(it.anchor(c.id,c.min+j))):undefined,next:screen(it.anchor(c.id,start+1)),previous:screen(it.anchor(c.id,start-1)),value:start,goal:c.goal,min:c.min,max:c.max,tapStep:c.tapStep,wrap:!!c.wrap,track:Array.from({length:13},(_,i)=>screen(it.anchor(c.id,start+delta*i/12)))};})};
     };
-    (window as any).roomInspect=()=>({mode,stage,cleared:clearedRooms.size,arriving:inbound?{eye:inbound.eye.toArray(),landing:inbound.landing.toArray(),inward:inbound.inward.toArray()}:null,exitTarget:exitEnd.toArray(),layer:chapterLayer,auto:roomAuto,mechanismStaged:chapterBoard()?.staged,keyInLock:chapterLayer==='door'&&(mode!=='restore'||localTime>=.47)&&world.doorKeys.some(key=>key.visible),objectMoves,keyTaken:chapterBoard()?.keyTaken??false,lockPoint:chapterLayer==='key'?screen(doorWorld(...doorKeyhole)):null,room:rooms[roomStage].key,hour:chapterHour(rooms[roomStage].key),jam:jamStages.map(i=>rooms[i].key),apparatus:chapterBoard()?{id:chapterBoard()!.design.id,phase:chapterBoard()!.phase,values:chapterBoard()!.snapshot(),finished:chapterBoard()!.finished}:null,gridSize:world.grid.size,cellWidth:world.grid.cellWidth,roomWidth:2*world.grid.halfExtent,cellCount:world.cells.length,selectedCount:puzzle.selected.length,assembledPose:world.cells.every(c=>c.group.position.lengthSq()<1e-12&&Math.abs(c.group.quaternion.w)>1-1e-9),rift:shader.uniforms.rift.value,cuts:world.grid.cuts,scrambleCount:rooms[stage].turns.length,introIndex,tutorial:{active:lessonActive,step:lessonStep,done:!!clearedRooms.has(jamStages[0])},doorPoint:doorAimTime===2?screen(doorWorld(-3.52,-1.64,doorZ)):null,sheet,ready,fov:cam.fov,projectionY:cam.projectionMatrix.elements[5],software:renderer instanceof SoftwareView,trail:puzzle.trail,undo:puzzle.undo,moves:puzzle.moves,solved:puzzle.solved(),signature:puzzle.signature(),turn:puzzle.action,angle:puzzle.angle,gap:puzzle.gap,doorAngle,guide:hintTurn?{x:guideX,y:guideY,dx:guideDX,dy:guideDY,turn:hintTurn}:null,orientation:[yaw,pitch],liveLight:light.uniforms.wPos.value.slice(0,light.uniforms.wCount.value).map(v=>v.toArray()),shadow:{...light.shadows.stats},panes:light.uniforms.wCount.value,windowDepths:light.layers.map(l=>l.depth),eye:cam.position.toArray(),airResolution:atmosphere?.resolution??(renderer instanceof SoftwareView?renderer.airResolution:undefined),airEnabled,windowScene:{...light.portals.stats},dust:{...motes.stats},triangles:world.triangles,capCount:world.capCount,drawCalls:renderer.info.render.calls,shaderErrors:renderer.info.programs?.filter((v:any)=>v.diagnostics?.runnable===false).length,threshold:{...adjacent.stats},film,frameScale:renderScale,resolution:[canvas.width,canvas.height]});
+    (window as any).roomInspect=()=>({mode,stage,cleared:clearedRooms.size,arriving:inbound?{eye:inbound.eye.toArray(),landing:inbound.landing.toArray(),inward:inbound.inward.toArray()}:null,exitTarget:exitEnd.toArray(),layer:chapterLayer,auto:roomAuto,mechanismStaged:chapterBoard()?.staged,keyInLock:chapterLayer==='door'&&(mode!=='restore'||localTime>=.47)&&world.doorKeys.some(key=>key.visible),objectMoves,keyTaken:chapterBoard()?.keyTaken??false,lockPoint:chapterLayer==='key'?screen(doorWorld(...doorKeyhole)):null,room:rooms[roomStage].key,hour:chapterHour(rooms[roomStage].key),jam:jamStages.map(i=>rooms[i].key),apparatus:chapterBoard()?{id:chapterBoard()!.design.id,phase:chapterBoard()!.phase,values:chapterBoard()!.snapshot(),finished:chapterBoard()!.finished}:null,gridSize:world.grid.size,cellWidth:world.grid.cellWidth,roomWidth:2*world.grid.halfExtent,cellCount:world.cells.length,selectedCount:puzzle.selected.length,assembledPose:world.cells.every(c=>c.group.position.lengthSq()<1e-12&&Math.abs(c.group.quaternion.w)>1-1e-9),rift:shader.uniforms.rift.value,cuts:world.grid.cuts,scrambleCount:rooms[stage].turns.length,introIndex,tutorial:{active:lessonActive,step:lessonStep,done:!!clearedRooms.has(jamStages[0])},doorPoint:doorAimTime===2?screen(doorWorld(-3.52,-1.64,doorZ)):null,sheet,ready,fov:cam.fov,projectionY:cam.projectionMatrix.elements[5],renderer:backend,software:renderer instanceof SoftwareView,trail:puzzle.trail,undo:puzzle.undo,moves:puzzle.moves,solved:puzzle.solved(),signature:puzzle.signature(),turn:puzzle.action,angle:puzzle.angle,gap:puzzle.gap,doorAngle,guide:hintTurn?{x:guideX,y:guideY,dx:guideDX,dy:guideDY,turn:hintTurn}:null,orientation:[yaw,pitch],liveLight:light.uniforms.wPos.value.slice(0,light.uniforms.wCount.value).map(v=>v.toArray()),shadow:{...light.shadows.stats},panes:light.uniforms.wCount.value,windowDepths:light.layers.map(l=>l.depth),eye:cam.position.toArray(),airResolution:atmosphere?.resolution??(renderer instanceof SoftwareView?renderer.airResolution:undefined),airEnabled,windowScene:{...light.portals.stats},dust:{...motes.stats},triangles:world.triangles,capCount:world.capCount,drawCalls:renderer.info.render.calls,shaderErrors:renderer.info.programs?.filter((v:any)=>v.diagnostics?.runnable===false).length,threshold:{...adjacent.stats},film,frameScale:renderScale,resolution:[canvas.width,canvas.height]});
   }
   ready=true;resize();entry(true);requestAnimationFrame(tick);
   const initialObject=workshopFragment();if(initialObject!==null)applyRoute(initialObject);

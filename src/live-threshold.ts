@@ -1,3 +1,4 @@
+import type {GameGPU} from './gpu/renderer';
 import * as T from 'three';
 import {RoomAir,type AdjoiningFrame} from './atmosphere';
 import {rooms} from './campaign';
@@ -39,7 +40,7 @@ export class LiveThreshold {
   private gpuAir?:RoomAir;
   private target?:T.WebGLRenderTarget;
   private software?:SoftwareView;
-  constructor(private renderer:T.WebGLRenderer|SoftwareView,private low:boolean,private air:boolean,private motes:DustField){}
+  constructor(private renderer:GameGPU|SoftwareView,private low:boolean,private air:boolean,private motes:DustField){}
 
   private light(world:World){
     return lighting(this.renderer instanceof SoftwareView?null:this.renderer,world.root,world.cells,this.low,world.grid);
@@ -104,7 +105,7 @@ export class LiveThreshold {
       light.shadows.setResolutionScale(resolutionScale);
       this.other=this.bind(world,light);
       this.other.objects=objects;
-      if(this.renderer instanceof T.WebGLRenderer){
+      if(!(this.renderer instanceof SoftwareView)){
         this.renderer.initTexture(world.atlasTexture);this.renderer.initTexture(world.occlusionTexture);
         world.root.updateMatrixWorld(true);this.other.light.shadows.update();
       }

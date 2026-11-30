@@ -1,3 +1,4 @@
+import type {GameGPU} from './gpu/renderer';
 import * as T from 'three';
 import {daylight,maxPanes,apertureUniformsGLSL} from './apertures';
 import {shaftGLSL,paneScatterCPU} from './shafts';
@@ -75,6 +76,9 @@ void main(){
   gl_FragColor=vec4(pow(max(color,vec3(0.)),vec3(1./2.2)),1.);
 }`;
 
+export const scatterProgram={vertex:screenVertex,fragment:fogFragment};
+export const resolveProgram={vertex:screenVertex,fragment:compositeFragment};
+
 export type AdjoiningFrame={color:T.Texture;depth:T.DepthTexture};
 
 export class RoomAir {
@@ -89,14 +93,14 @@ export class RoomAir {
   private eye=new T.Vector3();
   private nearFar=new T.Vector2();
   private time={value:0};
-  constructor(private renderer:T.WebGLRenderer,private low:boolean,private enabled:boolean){
+  constructor(private renderer:GameGPU,private low:boolean,private enabled:boolean){
     this.room=new T.WebGLRenderTarget(1,1,{depthBuffer:true,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
     this.room.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);
     this.air=new T.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
     const shared={roomDepth:{value:this.room.depthTexture},nearFar:{value:this.nearFar}};
-    this.scatter=new T.ShaderMaterial({uniforms:{...shared,...daylight,...shadowUniforms,inverseVP:{value:this.inverseVP},eye:{value:this.eye},clock:this.time,densityScale:daylight.hazeDensity},
+    this.scatter=new T.ShaderMaterial({name:'scatter',uniforms:{...shared,...daylight,...shadowUniforms,inverseVP:{value:this.inverseVP},eye:{value:this.eye},clock:this.time,densityScale:daylight.hazeDensity},
       vertexShader:screenVertex,fragmentShader:fogFragment,depthTest:false,depthWrite:false});
-    this.resolve=new T.ShaderMaterial({uniforms:{...shared,roomColor:{value:this.room.texture},fog:{value:this.air.texture},adjacentColor:{value:null},adjacentDepth:{value:null},hasAdjacent:{value:false},fogEnabled:{value:this.enabled},dustColor:daylight.shaftLight},
+    this.resolve=new T.ShaderMaterial({name:'resolve',uniforms:{...shared,roomColor:{value:this.room.texture},fog:{value:this.air.texture},adjacentColor:{value:null},adjacentDepth:{value:null},hasAdjacent:{value:false},fogEnabled:{value:this.enabled},dustColor:daylight.shaftLight},
       vertexShader:screenVertex,fragmentShader:compositeFragment,depthTest:false,depthWrite:false});
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));

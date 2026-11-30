@@ -1,3 +1,4 @@
+import type {GameGPU} from './gpu/renderer';
 import * as T from 'three';
 import {buildCourtyard,courtyardSunMask,type CourtyardArt} from '../art/courtyard';
 import {activeTime,daylight,glassX,windowApertures} from './apertures';
@@ -147,6 +148,7 @@ const portalFragment=`
 uniform sampler2D ink; varying vec2 tex; varying vec3 shade;
 void main(){vec4 sampleColor=texture2D(ink,tex);if(sampleColor.a<.45)discard;gl_FragColor=vec4(sampleColor.rgb*shade,1.);}
 `;
+export const courtyardProgram={vertex:portalVertex,fragment:portalFragment};
 let courtyard:CourtyardArt;
 let courtyardInk:T.CanvasTexture;
 const sunMasks=new Map<ReturnType<typeof activeTime>,T.Uint8BufferAttribute>();
@@ -167,7 +169,7 @@ export class WindowPortals {
   private shadowBlend={value:1};
   private center=new T.Vector3();
   private clear=new T.Color();
-  constructor(private renderer:T.WebGLRenderer|null,private cells:Cell[],low:boolean,grid:RoomGrid=grids[3]){
+  constructor(private renderer:GameGPU|null,private cells:Cell[],low:boolean,grid:RoomGrid=grids[3]){
     const art=courtyard??=buildCourtyard();
     const width=renderer?(low?800:1408):(low?320:560),height=renderer?(low?656:1120):(low?256:448);
     this.stats={triangles:art.geometry.index!.count/3,width,height,views:0,valid:0,frames:0};
@@ -177,7 +179,7 @@ export class WindowPortals {
       const target=this.target=new T.WebGLRenderTarget(width,height,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false});
       target.scissorTest=true;target.texture.generateMipmaps=false;
       const ink=courtyardInk??=new T.CanvasTexture(art.atlas);ink.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-      const mat=new T.ShaderMaterial({uniforms:{ink:{value:ink},exteriorSun:this.exteriorSun,shadowBlend:this.shadowBlend,landscapeTint:daylight.landscapeTint,directLight:daylight.directLight,litWindows:daylight.litWindows,beamPower:daylight.beamPower},vertexShader:portalVertex,fragmentShader:portalFragment,vertexColors:true,side:T.DoubleSide});
+      const mat=new T.ShaderMaterial({name:'courtyard',uniforms:{ink:{value:ink},exteriorSun:this.exteriorSun,shadowBlend:this.shadowBlend,landscapeTint:daylight.landscapeTint,directLight:daylight.directLight,litWindows:daylight.litWindows,beamPower:daylight.beamPower},vertexShader:portalVertex,fragmentShader:portalFragment,vertexColors:true,side:T.DoubleSide});
       const mesh=new T.Mesh(art.geometry,mat);mesh.frustumCulled=false;this.scene.add(mesh);
       this.camera.rotation.y=-Math.PI/2;
       portalUniforms.courtyardView.value=target.texture;

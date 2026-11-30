@@ -1,9 +1,14 @@
+import type {GameGPU} from './gpu/renderer';
 import * as T from 'three';
 import {buildShadowCasters, type ShadowCaster} from './casters';
 import {daylight,positionLights} from './apertures';
 import type {Cell} from './geometry';
 import {grids,type RoomGrid} from './grid';
 
+export const shadowProgram={
+  vertex:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragment:'void main(){gl_FragColor=vec4(0.);}'
+};
 export const shadowUniforms={
   depthAtlas:{value:null as T.DepthTexture|null},
   lightVP:{value:Array.from({length:1},()=>new T.Matrix4())},
@@ -16,12 +21,15 @@ uniform sampler2DShadow depthAtlas;
 uniform mat4 lightVP[1];
 uniform vec4 lightTile[1];
 uniform vec2 inverseAtlasSize;
+#ifndef SAMPLE_SHADOW
+#define SAMPLE_SHADOW(atlas, coords) texture(atlas, coords)
+#endif
 float lightComparison(int slot,vec3 p,float bias){
   vec3 clip=(lightVP[slot]*vec4(p,1.)).xyz*.5+.5;
   if(any(lessThan(clip,vec3(0.)))||any(greaterThan(clip,vec3(1.))))return 1.;
   vec4 tile=lightTile[slot];
   vec2 inner=clamp(clip.xy*tile.zw,inverseAtlasSize,tile.zw-inverseAtlasSize);
-  return texture(depthAtlas,vec3(tile.xy+inner,clip.z-bias));
+  return SAMPLE_SHADOW(depthAtlas,vec3(tile.xy+inner,clip.z-bias));
 }
 float surfaceVisibility(int slot,vec3 p,vec3 n,float facing){
   return .11+.89*lightComparison(slot,p+n*(.012+.024*(1.-facing)),.00115);
@@ -95,7 +103,7 @@ export class RoomShadows {
   private maxAtlasSize:number;
   private scale=1;
   private resolutionChanged=false;
-  constructor(private renderer:T.WebGLRenderer|null,root:T.Group,private cells:Cell[],private low:boolean,private grid:RoomGrid=grids[3]){
+  constructor(private renderer:GameGPU|null,root:T.Group,private cells:Cell[],private low:boolean,private grid:RoomGrid=grids[3]){
     const scale=grid.size/3,span=6.52*scale;
     this.camera=new T.OrthographicCamera(-span,span,span,-span,.10,21*scale);
     this.geometry=buildShadowCasters(root,grid);
@@ -110,9 +118,8 @@ export class RoomShadows {
       this.target=new T.WebGLRenderTarget(1,1,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,stencilBuffer:false});
       this.target.depthTexture=depth;this.target.scissorTest=true;
       shadowUniforms.depthAtlas.value=depth;
-      const material=new T.ShaderMaterial({side:T.DoubleSide,colorWrite:false,depthWrite:true,
-        vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:'void main(){gl_FragColor=vec4(0.);}'});
+      const material=new T.ShaderMaterial({name:'shadow',side:T.DoubleSide,colorWrite:false,depthWrite:true,
+        vertexShader:shadowProgram.vertex,fragmentShader:shadowProgram.fragment});
       for(const item of this.geometry){
         const proxy=new T.Mesh(item.geometry,material);proxy.matrixAutoUpdate=false;
         this.shadowScene.add(proxy);this.proxies.push(proxy);

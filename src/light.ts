@@ -1,3 +1,4 @@
+import type {GameGPU} from './gpu/renderer';
 import * as T from 'three';
 import {vec,type Cell} from './geometry';
 import {grids,type RoomGrid} from './grid';
@@ -107,8 +108,9 @@ void main(){
  col+=vec3((dither(floor(gl_FragCoord.xy))-.5)*.008);
  gl_FragColor=vec4(col,1.);
 }`;
-export const shader=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
-export function lighting(renderer:T.WebGLRenderer|null,room:T.Group,cells:Cell[],low:boolean,grid:RoomGrid=grids[3]){
+export const roomProgram={vertex,fragment};
+export const shader=new T.ShaderMaterial({name:'room',uniforms,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+export function lighting(renderer:GameGPU|null,room:T.Group,cells:Cell[],low:boolean,grid:RoomGrid=grids[3]){
   function setRoomBounds(bounds:RoomGrid){
     uniforms.roomHalfExtent.value=bounds.halfExtent;
     uniforms.aoExtent.value=bounds.aoExtent;

@@ -6,12 +6,12 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 const project = fileURLToPath(new URL('../', import.meta.url));
-const builtPage = new URL('../dist/index.html', import.meta.url);
+const builtPage = new URL('../dist/debug/index.html', import.meta.url);
 const port = Number(process.env.PORT ?? 4173);
 let build;
 
 async function renderPage() {
-  await run(process.execPath, ['build.mjs'], { cwd: project });
+  await run(process.execPath, ['build.mjs', '--debug'], { cwd: project });
   return readFile(builtPage);
 }
 
