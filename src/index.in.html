@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b1819"><meta name="description" content="A Victorian puzzle house. Turn the rooms, restore their mechanisms and find your way outside."><title>Room Shift</title>
+<style>
+:root{--paper:#f6ead3;--gold:#d3af77;--line:rgba(218,182,124,.43);--muted:#d1c3aa;--ink:#211b1a;--sans:Arial,Helvetica,sans-serif;--serif:Baskerville,"Iowan Old Style",Georgia,"Times New Roman",serif;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1f1c20;color:var(--paper);font-family:var(--sans);-webkit-tap-highlight-color:transparent}body{user-select:none;overscroll-behavior:none}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid #f3cd88;outline-offset:5px}button[hidden],[hidden]{display:none!important}#view,#room,#vignette,#menushade,#darken,#film{position:absolute;inset:0;width:100%;height:100%}#room{display:block;touch-action:none;outline:none;cursor:grab}#room.drag{cursor:grabbing}#poster{position:absolute;inset:0;background:#241d20 var(--study-wide) center/cover no-repeat;pointer-events:none;opacity:0;transition:opacity .32s}.loading #poster{opacity:1}.loading.later-room #poster{opacity:0}#vignette,#menushade,#darken,#film{pointer-events:none}#vignette{background:radial-gradient(ellipse at 51% 47%,transparent 39%,rgba(10,8,12,.12) 76%,rgba(9,8,11,.35) 110%)}#menushade{background:linear-gradient(90deg,rgba(14,15,20,.83) 0%,rgba(17,16,21,.64) 19%,rgba(17,15,18,.23) 38%,transparent 64%),linear-gradient(0deg,rgba(14,11,14,.37),transparent 27%);opacity:0;transition:opacity .65s}.menu #menushade{opacity:1}#darken{background:rgba(13,12,16,.55);opacity:0;transition:opacity .2s}.modal #darken{opacity:1}#film{background:#161315;opacity:0}
+.safe{position:absolute;inset:max(25px,env(safe-area-inset-top)) max(32px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left));pointer-events:none}.safe button,.safe a{pointer-events:auto}
+#roomComparison{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#sheetDisplay{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
+.object-open #tools{position:fixed;top:max(13px,env(safe-area-inset-top));right:calc(max(14px,env(safe-area-inset-right)) + 52px);z-index:7}
+.parlour-scene:not(.modal) #fullscreen{visibility:hidden}
+.ico{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;flex:none}.defs{position:absolute;width:0;height:0;overflow:hidden}
+#tools{display:flex;position:absolute;right:0;top:0;gap:9px;z-index:5}.round{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(229,204,158,.43);background:rgba(25,22,22,.65);color:#e7d5ae;border-radius:50%;transition:background .18s,color .18s,border-color .18s}.round:hover,.round.active{background:#514230;color:#fff0d2;border-color:#e1bb7f}.round:disabled{opacity:.35;cursor:default}
+#hudName{position:absolute;top:6px;left:3px;pointer-events:none}
+#lessonCount{display:inline-flex;align-items:center;gap:6px;padding:7px 8px;background:#241b21b8;border-radius:18px}
+#lessonCount i{display:block;width:7px;height:7px;border-radius:50%;border:1px solid #d8bf91}
+#lessonCount i.past{background:#deb77e}
+#lessonCount i.current{background:#ffe0ab;outline:1px solid #ffe0ab;outline-offset:2px}
+#puzzleTools{position:absolute;z-index:7;right:0;bottom:0;display:flex;align-items:center;gap:8px}
+#actions{display:flex;align-items:center;gap:8px}
+#autoAssemble{position:relative;width:46px;height:46px;padding:0;border-color:#ba976cbf;background:linear-gradient(145deg,#594339,#2c2428 72%);color:#f1d4a0;box-shadow:inset 0 0 0 2px #231c21,0 2px 6px #17101575}
+#autoAssemble .ico{width:24px;height:24px}
+#autoAssemble:is(:hover,:focus-visible):enabled{border-color:#e4c08c;background:linear-gradient(145deg,#6c5142,#3c2e2d);color:#ffebc9}
+#autoAssemble[aria-pressed=true]{border-color:#efc98e;background:linear-gradient(145deg,#77583d,#483429);color:#ffebc9;opacity:1}
+#autoAssemble[aria-pressed=true]::after{content:"";position:absolute;inset:3px;border:1px solid transparent;border-top-color:#ffdda2;border-bottom-color:#bd8d55;border-radius:50%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){#autoAssemble[aria-pressed=true]::after{animation:assemble-rim 1.45s linear infinite}@keyframes assemble-rim{to{transform:rotate(1turn)}}}
+#autoAssemble .demo-label{display:none}
+#puzzleTools .round.match-demo{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:42px;height:auto;padding:0 12px;border-radius:5px;font:600 12px/1.2 var(--sans);white-space:nowrap}
+#autoAssemble.match-demo .demo-label{display:inline}
+#puzzleTools .match-demo .ico{width:18px;height:18px}
+#autoLose{color:#f4d5cd;border-color:#a97069;background:linear-gradient(145deg,#633d42,#33232c);box-shadow:inset 0 0 0 2px #261b22}
+#autoLose:is(:hover,:focus-visible):enabled,#autoLose[aria-pressed=true]{color:#fff0df;border-color:#e39a8d;background:linear-gradient(145deg,#774a4e,#442832)}
+#autoAssemble.match-demo[aria-pressed=true]::after{display:none}
+#parlourOffer{position:absolute;z-index:8;bottom:max(8vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;pointer-events:auto;text-align:center}
+#matchRewind{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:8px 18px;background:linear-gradient(165deg,#533138,#241b26);border:1px solid #cd9d68;border-radius:4px;color:#ffe8c3;box-shadow:inset 0 0 0 2px #241922,0 3px 14px #160b14aa;font:600 14px var(--sans)}
+#matchRewind:is(:hover,:focus-visible){background:linear-gradient(165deg,#71444c,#30212b)}
+.modal #parlourOffer,.parlour-scene #objectHandles,.parlour-scene #objectReset,.parlour-scene #puzzleTools{visibility:hidden}
+@media(max-width:420px){#puzzleTools .round.match-demo{gap:4px;padding:0 8px}#puzzleTools:has(.match-demo:not([hidden])){gap:5px}}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;pointer-events:none!important}
+#guide{position:absolute;left:0;top:0;width:116px;height:60px;pointer-events:none;filter:drop-shadow(0 1px 3px #0e0b0c);transform-origin:30px 30px;overflow:visible;z-index:2}.guide-path{stroke:#f6d494;fill:none;stroke-width:2;stroke-dasharray:3 5}.guide-head{stroke:#ffe9bf;fill:none;stroke-width:2;stroke-linejoin:round}.guide-ring{stroke:#f3c777;fill:#3a291d88;stroke-width:1.7}.guide-pulse{stroke:#ffecc9;fill:none;stroke-width:1;animation:ping 2s ease-out infinite;transform-origin:30px 30px}.door-symbol{display:none;fill:none;stroke:#ffe6b3;stroke-width:1.6;stroke-linejoin:round}.door-guide .guide-arrow,.door-guide .guide-dot{display:none}.door-guide .door-symbol{display:block}.door-guide .guide-ring{r:15px}@keyframes ping{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+#sheet{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.card{width:max-content;max-width:100%;max-height:94dvh;overflow:auto;padding:clamp(15px,2.2vw,27px);background:linear-gradient(155deg,#352b2b,#211c22 70%);border:1px solid #b6957295;box-shadow:0 12px 54px #100b12a9,inset 0 0 0 4px #241d21,inset 0 0 0 5px #90715355}
+#sheetButtons{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;max-width:310px}
+.plate-button,#fovAuto{display:inline-grid;place-items:center;position:relative;min-width:45px;min-height:45px;padding:0;border:1px solid #87745f;border-radius:50%;background:linear-gradient(145deg,#393034,#24202a);color:#ecce9e;box-shadow:inset 0 0 0 2px #201c2299}
+.plate-button:hover,#fovAuto:hover{background:#4a3834;border-color:#eac79a;color:#ffe5b9}
+.plate-button.primary{background:linear-gradient(135deg,#efd3a3,#bd935c);border-color:#edd2a7;color:#32242b}
+.plate-button .ico{width:22px;height:22px}
+#sheet[data-kind=pause] #sheetButtons{max-width:244px}
+#sheetBody:has(.gesture-plate){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(54px,1fr);gap:6px;max-width:294px;margin-bottom:14px}
+.gesture-plate{color:#e0bf88;background:#211c24;border:1px solid #88695165;min-width:0}
+.gesture-plate svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55}
+.gesture-finger{color:#f4cf96}.gesture-path{stroke:#b89561;stroke-width:1.3;stroke-dasharray:2 2}
+@media(prefers-reduced-motion:no-preference){.gesture-finger{animation:demonstrate-slide 2.6s infinite}.gesture-finger.turn{animation:demonstrate-turn 2.6s infinite}.gesture-piece.turn{transform-box:fill-box;transform-origin:center;animation:demonstrate-elbow 2.6s infinite}}
+@media(prefers-reduced-motion:no-preference){
+ .gesture-piece.shift,.gesture-piece.slice{animation:demonstrate-piece 2.6s infinite}
+ .gesture-piece.carry,.gesture-finger.gear{animation:demonstrate-carry 2.6s infinite}
+ .gesture-piece.rim{transform-origin:35px 23px;animation:turn-atlas 2.6s infinite}
+ .gesture-piece.tile{animation:slide-tile 2.6s infinite}
+ .gesture-piece.stud{animation:trace-groove 2.6s infinite}
+ .gesture-piece.book{animation:place-book 2.6s infinite}
+ .gesture-piece.drape{transform-origin:57px 13px;animation:lift-curtain 2.6s infinite}
+ .gesture-piece.man{animation:move-draught 2.6s infinite}
+}
+@keyframes place-book{0%,15%{transform:translate(0,0)}32%{transform:translate(13px,0)}58%{transform:translate(13px,17px)}72%,86%{transform:translate(-7px,17px)}}
+@keyframes lift-curtain{0%,18%{transform:scaleY(1)}62%,80%{transform:scaleY(.35)}}
+@keyframes turn-atlas{0%,18%{transform:rotate(0)}60%,78%{transform:rotate(45deg)}}
+@keyframes slide-tile{0%,18%{transform:translateX(0)}60%,78%{transform:translateX(15px)}}
+@keyframes trace-groove{0%,15%{transform:translate(0,0)}32%{transform:translate(8px,0)}51%{transform:translate(8px,-18px)}72%,85%{transform:translate(24px,-18px)}}
+@keyframes move-draught{0%,18%{transform:translate(0,0)}60%,78%{transform:translate(15px,-13px)}}
+@keyframes demonstrate-piece{0%,18%,100%{transform:translate(0,0)}60%,78%{transform:translate(6px,-3px)}}
+@keyframes demonstrate-carry{0%,18%,100%{transform:translateX(0)}60%,78%{transform:translateX(26px)}}
+@keyframes demonstrate-slide{0%,18%,100%{transform:translateX(-4px)}55%,78%{transform:translateX(10px)}}
+@keyframes demonstrate-turn{0%,18%,100%{transform:translate(-3px,-3px)}55%,78%{transform:translate(6px,4px)}}
+@keyframes demonstrate-elbow{0%,18%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#sheet:not([data-kind=end]) #sheetTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body:has(#sheet[data-kind=end]:not([hidden])) #darken{opacity:0}
+#sheet[data-kind=end]{place-items:end center;background:linear-gradient(0deg,#090915b8,transparent 37%);padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(18px,4vh,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#sheet[data-kind=end] .card{width:min(340px,100%);text-align:center;padding:clamp(10px,1.7vmin,16px) clamp(14px,3vw,28px);border-color:#aa865e;background:radial-gradient(ellipse at 50% 0%,#44303bfa,#221d29f5 77%);box-shadow:0 10px 30px #0d0b16aa,inset 0 0 0 3px #241d24,inset 0 0 0 4px #90715370}
+#sheet[data-kind=end] #sheetTitle{margin:0;color:#f8e8c8;font:normal clamp(27px,4.1vmin,36px)/1.08 var(--serif)}
+#sheet[data-kind=end] #sheetBody p{margin:5px 0 clamp(11px,2vmin,18px);font:14px/1.35 var(--sans);color:#d4bfa2}
+#sheet[data-kind=end] #sheetButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none;gap:8px}
+#sheet[data-kind=end] .plate-button{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:3px;padding:9px 6px;font-size:14px}
+#sheet[data-kind=end] .ico{width:16px;height:16px}
+.settings-open #sheet{place-items:end start;padding:clamp(16px,3vw,40px);background:transparent}
+.settings-open #darken,.settings-open #menushade{opacity:0}.settings-open #menuPanel{visibility:hidden}
+.settings-open .card{width:min(330px,100%);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:10px}
+.settings-open #sheetBody{display:none}
+.resolution-setting{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px;margin:10px 0 0;padding-top:12px;border-top:1px solid #92765367;font:14px var(--sans)}
+.resolution-setting select{font:inherit;color:var(--paper);color-scheme:dark;background:#302a2b;border:1px solid #a08164;border-radius:3px;min-height:36px;padding:4px 5px}.resolution-setting output{grid-column:1/-1;color:#d1b996;font-size:12px;font-variant-numeric:tabular-nums}
+#fovControls{display:grid;gap:0 9px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#fovDial{grid-column:1/-1;justify-self:center;width:116px;margin-bottom:4px;fill:#f3d29b}
+#fovDial .dial-rim,#fovDial .dial-ticks{fill:none;stroke:#a48569;stroke-width:1.3}
+#fovCone{fill:#caa37336;stroke:#edc88e;stroke-width:2;stroke-linejoin:round}
+#fovAuto{min-width:36px;min-height:36px}#fovAuto .ico{width:18px;height:18px}
+#fovRange{display:block;appearance:none;min-width:0;width:100%;height:42px;margin:0;background:transparent;cursor:ew-resize;touch-action:pan-y}
+#fovRange:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+#fovRange::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,#d4ae72 var(--fill),#5e5144 var(--fill))}
+#fovRange::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-7px;border:1px solid #f4d8a2;border-radius:50%;background:#c49b62;box-shadow:inset 0 0 0 3px #73573b}
+#fovRange::-moz-range-track{height:4px;border-radius:3px;background:#5e5144}
+#fovRange::-moz-range-progress{height:4px;background:#d4ae72}
+#fovRange::-moz-range-thumb{width:16px;height:16px;border:1px solid #f4d8a2;border-radius:50%;background:#c49b62;box-shadow:inset 0 0 0 3px #73573b}
+#assembled[aria-pressed=true]{background:#e4c89b;border-color:#f1d8af;color:#30241c}
+#fallback{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#211f25;padding:1rem}
+#fallback .card{display:grid;place-items:center;gap:15px}
+.modal #tools,.modal #puzzleTools,.modal #hudName{visibility:hidden}
+@media(max-aspect-ratio:4/5){.settings-open #sheet{justify-items:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}}
+@media(max-width:740px){.safe{inset:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}}
+@media(max-height:510px) and (orientation:landscape){.safe{inset:max(10px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left))}}
+@media(prefers-reduced-motion:reduce){.guide-pulse{animation:none}*{scroll-behavior:auto!important}}
+/* ROOM_CATALOGUE */
+/* WORKSHOP */
+
+</style></head><body class="menu loading">
+<svg class="defs" aria-hidden="true"><defs>
+<symbol id="glyph-house" viewBox="0 0 52 54"><path d="M26 2 47 14v25L26 52 5 39V14zM5 14l21 13 21-13M26 27v25M12 18v17l14 9 14-9V18M12 18l14-9 14 9M19 14l14 9M19 23l14-9M12 27l14 8 14-8M19 23v16m14-16v16"/><path d="m25 3 1.4-2L28 3M25 51l1.3 2L28 51"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M3.5 9H8l5-4v14l-5-4H3.5zM16 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3.5 9H8l5-4v14l-5-4H3.5zM17 9l5 6m0-6-5 6"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 6h7m5 0h6M3 12h2m5 0h11M3 18h11m5 0h2"/><circle cx="12.5" cy="6" r="2.35"/><circle cx="7.5" cy="12" r="2.35"/><circle cx="16.5" cy="18" r="2.35"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><path d="M12 7c-2.7-2.4-6-2.7-10-1.5v13c4-1.4 7.1-1.2 10 1 2.9-2.2 6-2.4 10-1v-13C18 4.3 14.7 4.6 12 7Zm0 0v12M5 9l3 .4m8-.1 3-.5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="2.5" d="M8.5 5.5v13m7-13v13"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M3 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-5 5 5 5M4.5 9H14a6 6 0 0 1 0 12"/></symbol>
+<symbol id="i-hint" viewBox="0 0 24 24"><path d="m12 2 1.9 6.2L20 10l-6.1 2.1L12 19l-2-6.9L4 10l6-1.8zM19 17l.6 2 2 .6-2 .6-.6 2-.65-2-2-.6 2-.6z"/></symbol>
+<symbol id="i-pan" viewBox="0 0 24 24"><path d="M3 12h18M6 9l-3 3 3 3m12-6 3 3-3 3M12 3v18M9 6l3-3 3 3m-6 12 3 3 3-3"/></symbol>
+<symbol id="i-assembled" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="i-demo-win" viewBox="0 0 24 24"><path d="m5 8 3.8 2.2L12 5l3.2 5.2L19 8l-1.6 7H6.6zM6 18c2.6 2.4 9.4 2.4 12 0"/></symbol>
+<symbol id="i-demo-loss" viewBox="0 0 24 24"><path d="M3.2 17 6.1 6l4.6 3.1 3.8-5.4 5.2 6.5-3.4 3.2-3-2.6-3.4 7.4-6.7-1.2Zm.6 3.1 6.9 1"/></symbol>
+<symbol id="i-match-rewind" viewBox="0 0 24 24"><path d="m12 6-8 6 8 6V6Zm9 0-8 6 8 6V6Z"/></symbol>
+<symbol id="i-auto-assemble" viewBox="0 0 24 24"><path d="M4.2 8.8A8.3 8.3 0 1 1 4 14.2M3.9 4.9v4.3h4.3"/><path d="m10.2 8.4 5.5 3.6-5.5 3.6Z" fill="currentColor" stroke-width="1"/></symbol>
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M5 10V5l5 3M5 5c3 1 7 4 9 7M10 15l5 5 6-6M15 20V8M4 14l2 3"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V3h14v18M8 20V6l8-1v16zM13.5 13h.2"/></symbol>
+<symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 20V8l9-5 9 5v12H3Zm0-12 9 5 9-5m-9 5v7M7 18v-5l3 1.7v4.9"/></symbol>
+<symbol id="i-objects" viewBox="0 0 24 24"><path d="M3 9h18v10H3zM7 9V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V9M3 13h18m-11-1h4v3h-4z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M5.1 8.5a7.7 7.7 0 1 1-.4 6.1M4.3 4.1v5.5h5.5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4.7 12 7.3-12 7.3z" fill="currentColor" stroke-width=".7"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 10v11h14V10m-9 11v-7h4v7"/></symbol>
+<symbol id="i-dollhouse" viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M4 10v11h16V10M15 5V2h3v6M7 13h3v3H7zm7 0h3v3h-3zm-3 8v-3h2v3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12 5 5L20 6.5" stroke-width="2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10" width="13" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="i-fullscreen-enter" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/></symbol>
+<symbol id="i-fullscreen-exit" viewBox="0 0 24 24"><path d="M8 3v5H3m18 0h-5V3m0 18v-5h5M3 16h5v5"/></symbol>
+<symbol id="i-progress" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-6.9 4M12 7v5l3.5 2"/></symbol>
+<symbol id="i-post" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5m-14 9 4.8-5m9.2 5-4.8-5"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="m9.8 3 .7-1h3l.7 2.4 1.7.7 2.2-1.1 2 2-1.1 2.2.7 1.7L22 11v2l-2.3.9-.7 1.8 1 2.1-2.1 2.1-2-1-1.8.7-.8 2.2h-2.6l-.7-2.1-1.9-.8-2 1-2-2 1-2-.8-1.9-2.1-.7v-2.6l2.2-.8.7-1.8-1-2 2.1-2.1 2.1 1 1.8-.7z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-drawer" viewBox="0 0 24 24"><path d="M4 4h16l1 9H3l1-9Zm.6 9v7h14.8v-7M9 7h6m-5 9h4"/></symbol>
+<symbol id="i-portrait" viewBox="0 0 24 24"><path d="M3.5 3h17v18h-17zM6 5.5h12v13H6zM7 18c.4-3 2.1-4.2 4.1-4.4m2.5 0c1.1.3 2.1.9 2.8 1.9"/><ellipse cx="12" cy="9.6" rx="2.6" ry="3.2"/></symbol>
+<symbol id="i-ward-key" viewBox="0 0 24 24"><circle cx="7.6" cy="8.1" r="4.3"/><path d="m10.7 11.3 8.5 8.5 2.2-2.2m-5.9-1.6 2.3-2.3"/></symbol>
+<symbol id="i-coach" viewBox="0 0 24 24"><path d="M2 14h3l1-8h8l2 7h4l2 2M6 9h7m-3-3v7M4 15h14"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="2.3"/></symbol>
+<symbol id="i-marquetry" viewBox="0 0 24 24"><path d="m12 2 9 10-9 10L3 12zM7 12l5-5 5 5-5 5zM3 12h4m10 0h4M12 2v5m0 10v5"/></symbol>
+<symbol id="i-trellis" viewBox="0 0 24 24"><path d="M3 20V6l4-3h10l4 3v14M7 20v-7a5 5 0 0 1 10 0v7M4 7l3 3m-3 3 3 3m13-9-3 3m3 3-3 3M9 4l3 3 3-3"/></symbol>
+<symbol id="i-safe" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="17" rx="2"/><path d="M5 20v2m14-2v2M7 6v11m2-8h3m3 0h2m-5 4h5"/><circle cx="9" cy="13" r="1"/></symbol>
+<symbol id="i-casket" viewBox="0 0 24 24"><path d="M3 11h18l-2.3-6H5.3L3 11Zm.7 0V19h16.6v-8M10 11h4v3h-4z"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c1.5-4.5 5.8-9.3 12-13M7 16C1.5 7 11 4 21 3c-.5 10-4 16-12.4 14M12 12l.2-4m1.2 2.7 3.4-.5"/></symbol>
+<symbol id="i-water" viewBox="0 0 24 24"><path d="M7 3h7v3h-2v4h6v5h-3v-2H9V6H7zM17 17c0 0-2 2.5-2 3.4a2 2 0 0 0 4 0C19 19.5 17 17 17 17Z"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M8 17V6l11-3v12M8 9l11-3"/><ellipse cx="5.5" cy="18" rx="2.7" ry="2"/><ellipse cx="16.5" cy="16" rx="2.7" ry="2"/></symbol>
+<symbol id="i-books" viewBox="0 0 24 24"><path d="M2 20h20M4 5h4v13H4zM9 4h4v14H9zM14 6l3.6-.9 3 12.4-3.6.9zM4 8h4m1-1h4"/></symbol>
+<symbol id="i-gamepiece" viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="8" ry="4"/><path d="M4 13v3c0 2.3 3.6 4 8 4s8-1.7 8-4v-3M8 8l-1-5 3 2 2-3 2 3 3-2-1 5z"/><ellipse cx="12" cy="13" rx="4" ry="1.6"/></symbol>
+<symbol id="i-stars" viewBox="0 0 24 24"><path d="m3 9 5-4 4 4 7-2 1 7-6 3-2-8"/><circle cx="3" cy="9" r="1.2"/><circle cx="8" cy="5" r="1.2"/><circle cx="20" cy="14" r="1.2"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h5l1-2h6l2 2h4v12H3z"/><circle cx="12" cy="13" r="4.2"/></symbol>
+<symbol id="i-press" viewBox="0 0 24 24"><path d="M3 4h17v3H3zM7 7v13m10-13v13M3 20h18M6 16h12M11 7v4H9v2h6v-2h-2V7"/></symbol>
+<symbol id="i-anatomy" viewBox="0 0 24 24"><path d="M9.5 6V4.3c0-3 5-3 5 0V6l-1.1 1.3h-2.8zM12 8v11m-1.3-9.4L6.8 11l-.8 1.6m7.3-3 3.9 1.4.8 1.6M8.3 12.2l3.7 1.4 3.7-1.4m-7 2.1 3.3 1.1 3.3-1.1m-6.4 4.1c.1 4 2.5 1.1 3.1 3 .6-1.9 3 1 3.1-3l-3.1.6z"/></symbol>
+<symbol id="i-plate-lock" viewBox="0 0 24 24"><rect x="3.3" y="3.3" width="17.4" height="17.4" rx="2"/><path d="M7.7 5.9v3.6m4.3-3.6v3.6m4.3-3.6v3.6m-10.4 2.7h3.6m2.5-1.8V14m4.3-3.6V14m-8.6 1.2v3.6m2.5-1.8h3.6m2.5-1.8v3.6"/></symbol>
+<symbol id="i-stage" viewBox="0 0 24 24"><path d="M2 3h20v3H2zM3 7v13h4c0-3-1-5-2-6 3-1 4-4 5-7m11 0v13h-4c0-3 1-5 2-6-3-1-4-4-5-7M7 20h10"/></symbol>
+<symbol id="i-study" viewBox="0 0 24 24"><path d="M4 18h16M6 21h12M8 18c-.5-6 4-12 11-15-1 7-4.2 11.6-10.6 12.4M10 13l5.5-5.7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.9"/><path d="M12 4v2m8 6h-2m-6 8v-2m-8-6h2m6-5v5l3.7 2.4"/></symbol>
+<symbol id="i-test" viewBox="0 0 24 24"><path d="M3.5 17v-3.5a8.5 8.5 0 0 1 17 0V17zM6 13h1.5m2-4 .8 1.3m3.1-3.1v1.5m2.7 1.3 1.1-.9m.2 4H19M12 15l3.4-4.2"/><circle cx="12" cy="15" r=".8"/></symbol>
+<symbol id="i-station" viewBox="0 0 24 24"><path d="M3 9V5h4m5 0h4v4m0 6v4h-4m-5 0H3v-4"/><circle cx="9.5" cy="12" r="2"/><path d="m19 8.5 3.5 3.5-3.5 3.5"/></symbol>
+<symbol id="i-finger" viewBox="0 0 24 24"><path d="M8 13V5a1.6 1.6 0 0 1 3.2 0v5.2l1.6.2 1.5.4 1.7.5 1.6.5c1.2.4 1.5 1.4 1.3 2.7l-.7 3.3c-.4 2-1.3 3.1-3.5 3.1h-3.5c-1.6 0-2.7-.7-3.7-2l-3.7-5.2c-1.1-1.6.4-3 1.8-1.8L8 13Z"/></symbol>
+<symbol id="i-elbow" viewBox="0 0 24 24"><path d="M4 3h6v5a5 5 0 0 0 5 5h6v6h-6A11 11 0 0 1 4 8V3Zm-1 1h8m9 8v8"/></symbol>
+<symbol id="i-lens" viewBox="0 0 24 24"><path d="M3 6c3.7 0 6.3 2.7 6.3 6S6.7 18 3 18m8-7L20 4m-9 9 9 7m.5-12v8"/></symbol>
+<symbol id="i-replay-lesson" viewBox="0 0 24 24"><path d="M7 5h10l4 3v9l-4 3H7l-4-3V8zM10 9l5 3-5 3z"/></symbol>
+<symbol id="i-fault" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v4.5m0 2.5h.01" stroke-width="2"/></symbol>
+</defs></svg>
+<div id="view"><canvas id="room" tabindex="0" aria-keyshortcuts="Enter H Z" aria-label="Room Shift"></canvas><canvas id="roomComparison" width="1" height="1" aria-hidden="true" hidden></canvas><div id="poster" aria-hidden="true"></div><div id="vignette"></div><div id="menushade"></div><div id="darken"></div><div id="film"></div></div>
+<main id="menuPanel" aria-labelledby="gameTitle"><div class="catalogue-shell">
+  <header class="catalogue-head"><svg class="catalogue-seal" aria-hidden="true"><use href="#glyph-house"/></svg><h1 id="gameTitle" class="sr-only">Room Shift</h1><nav class="catalogue-tabs" aria-label="Room Shift"><button type="button" id="roomTab" aria-label="Rooms"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-rooms"/></svg></button><button type="button" id="benchEntry" aria-label="Objects"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-objects"/></svg></button></nav></header>
+  <div class="catalogue-scroll"><div id="roomList" role="group" aria-label="Room selection"></div><div id="objectList" role="group" aria-label="Objects" hidden></div></div>
+</div></main>
+<div id="objectFocus" hidden>
+  <div class="object-head"><button id="objectBack" class="object-button" type="button"><svg class="ico" aria-hidden="true" focusable="false"><use id="objectBackIcon" href="#i-back"/></svg></button><div class="sr-only"><small id="objectRoom"></small><h2 id="objectName"></h2></div><button id="objectReset" type="button" class="object-button" aria-label="Reset this object"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-reset"/></svg></button></div>
+  <div id="objectHandles"></div>
+  <svg id="objectGuide" aria-hidden="true" hidden><defs><marker id="slidePoint" viewBox="0 0 9 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="m1 1 6 3-6 3" fill="none" stroke="#ffdfa3" stroke-width="1.45"/></marker></defs><path id="objectGuideLine" marker-end="url(#slidePoint)"/><g id="objectGuideTouch"><circle r="7.5"/><circle r="2.1" class="object-pin"/></g></svg>
+  <div id="parlourOffer" hidden><button type="button" id="matchRewind"><svg class="ico" aria-hidden="true"><use href="#i-match-rewind"/></svg>Rewind the match</button></div>
+  <p id="objectGoal" class="sr-only" role="status"></p>
+</div>
+<button type="button" id="roomObjectTag" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="5.4"/><path d="m14 14 5 5"/></svg></button>
+<div class="safe"><div id="tools"><button class="round" id="fullscreen" type="button" aria-label="Enter fullscreen" aria-keyshortcuts="F" aria-pressed="false" title="Enter fullscreen (F)"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-fullscreen-enter"/></svg></button><button class="round" id="sound"><svg class="ico"><use id="soundIcon" href="#i-audio"/></svg></button><button class="round" id="help"><svg class="ico"><use href="#i-help"/></svg></button><button class="round" id="settings" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></button><button class="round" id="pause" hidden><svg class="ico"><use href="#i-pause"/></svg></button></div>
+<div id="hudName" hidden><div id="lessonCount" role="img" hidden><i></i><i></i><i></i></div></div>
+<div id="puzzleTools">
+  <div id="actions" hidden><button class="round" id="undo"><svg class="ico"><use href="#i-undo"/></svg></button><button class="round" id="hint"><svg class="ico"><use href="#i-hint"/></svg></button><button type="button" class="round" id="assembled" aria-pressed="false" aria-controls="room"><svg class="ico" aria-hidden="true"><use href="#i-assembled"/></svg></button></div>
+  <div id="installationActions" hidden>
+    <button id="installationHint" class="object-button" type="button"><svg class="ico" aria-hidden="true" focusable="false"><use id="installationHintIcon" href="#i-hint"/></svg></button>
+    <button id="stationNext" class="object-button" type="button"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-station"/></svg></button>
+  </div>
+  <button id="autoAssemble" type="button" class="round" aria-label="Automatic assembly" aria-pressed="false" aria-controls="room" hidden><svg class="ico" aria-hidden="true" focusable="false"><use id="assemblyIcon" href="#i-auto-assemble"/></svg><span class="demo-label">Play to win</span></button>
+  <button id="autoLose" type="button" class="round match-demo" aria-label="Play to lose" aria-pressed="false" aria-controls="room" hidden><svg class="ico" aria-hidden="true"><use href="#i-demo-loss"/></svg><span>Play to lose</span></button>
+</div>
+<div id="caption" class="sr-only" aria-live="polite" style="opacity:0"></div></div>
+<svg id="guide" aria-hidden="true" hidden viewBox="0 0 116 60"><circle class="guide-pulse" cx="30" cy="30" r="14"/><circle class="guide-ring" cx="30" cy="30" r="10"/><circle class="guide-dot" fill="#ffe2a3" cx="30" cy="30" r="2.4"/><g class="guide-arrow"><path class="guide-path" d="M45 30h47"/><path class="guide-head" d="m85 23 9 7-9 7"/></g><path class="door-symbol" d="M24 38V22h12v16M26 37V24l7-1v15zM30.7 30.5h.5"/></svg>
+<div id="sheet" hidden><section class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+<div id="sheetDisplay"></div><h2 id="sheetTitle"></h2><div id="sheetBody"></div>
+<div id="fovControls" hidden>
+  <svg id="fovDial" aria-hidden="true" viewBox="0 0 130 53"><path d="M16 43a65 65 0 0 1 98 0" class="dial-rim"/><path d="M29 33l3 5m10-14 2 6m21-12v7m21-1-2 6m17 3-3 5" class="dial-ticks"/><path id="fovCone"/><circle cx="65" cy="47" r="2.5"/></svg>
+  <label for="fovRange" class="sr-only">Field of view</label>
+  <input type="range" id="fovRange" min="45" max="100" step="1" value="80">
+  <button type="button" id="fovAuto" aria-label="Default"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-reset"/></svg></button>
+  <div class="resolution-setting"><label for="renderScale">Resolution</label><select id="renderScale"><option value="1">Native · 100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select><output id="renderSize" aria-label="Render dimensions" for="renderScale"></output></div>
+</div><div id="sheetButtons"></div></section></div>
+<div id="fallback" hidden><section class="card" role="alert"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-fault"/></svg><p class="sr-only" id="errorMsg"></p><button id="reloadGame" class="round" type="button" onclick="location.reload()" aria-label="Reload"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-reset"/></svg></button></section></div>
+<script>/* ROOM_SHIFT_PAYLOAD */</script></body></html>

@@ -1,0 +1,36 @@
+#objectFocus{position:absolute;inset:0;z-index:6;pointer-events:none;color:#ffe7c0}
+.object-head{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between}
+.object-button,#roomObjectTag{display:grid;place-items:center;width:44px;height:44px;padding:0;pointer-events:auto;border:1px solid #b89b77aa;border-radius:50%;background:#251f25d9;color:#f0d6a6;box-shadow:0 1px 5px #1710195c}
+.object-button:hover,#roomObjectTag:hover{background:#594038f2;color:#fff0d0;border-color:#e2b98b}
+.object-button .ico{width:21px;height:21px}
+#installationActions{display:none;align-items:center;gap:8px}
+.object-open #installationActions{display:flex}
+#installationHint.testing{border-color:#f6d5a0;background:#5b4036}
+#roomObjectTag{position:absolute;z-index:4;transform:translate(-50%,-100%);width:34px;height:34px}
+#roomObjectTag svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+#objectGuide,#objectHandles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#objectGuideLine{fill:none;stroke:#ffdda3;stroke-width:2;stroke-linecap:round;stroke-dasharray:4 5;filter:drop-shadow(0 1px 2px #332017)}
+#objectGuideTouch circle{fill:#43292c66;stroke:#ffe1a6;stroke-width:1.8;filter:drop-shadow(0 1px 2px #332017)}
+#objectGuideTouch .object-pin{fill:#fff0c5;stroke:none}
+.object-handle{pointer-events:none;position:absolute;width:38px;height:38px;transform:translate(-50%,-50%);padding:0;border:0;border-radius:50%;background:transparent;opacity:0}
+.object-handle:focus-visible{opacity:1;outline:2px solid #f6d99b;outline-offset:-5px;box-shadow:0 0 0 1px #66503b;background:#e2b46f18}
+.object-handle.outside:focus-visible{opacity:0}
+.object-handle[aria-pressed=true]{opacity:1;outline:1px solid #ffe3a8a8;outline-offset:-10px;box-shadow:none}
+.object-seat{pointer-events:none;position:absolute;transform:translate(-50%,-50%);width:17px;height:17px;padding:0;border-radius:50%;border:1px solid #ffe2aaad;background:transparent;box-shadow:0 0 0 2px #3b28384f}
+.object-seat.aimed,.object-seat:focus-visible{outline:2px solid #ffe3a9;outline-offset:4px}
+.object-seat.outside,.object-handle[aria-pressed=true].outside{opacity:0}
+.pickup-key{position:absolute;pointer-events:auto;touch-action:manipulation;transform:translate(-50%,-50%);border:0;background:transparent;padding:0;color:#f4d6a0;cursor:pointer;border-radius:5px}
+.pickup-key::before,.pickup-key::after{content:"";position:absolute;width:7px;height:7px;bottom:4px;border-bottom:1px solid currentColor;filter:drop-shadow(0 1px 1px #342127);opacity:.8}
+.pickup-key::before{left:3px;border-left:1px solid currentColor}
+.pickup-key::after{right:3px;border-right:1px solid currentColor}
+.pickup-key:focus-visible{outline:2px solid #f5dbb0;outline-offset:2px}
+.pickup-key:hover::before,.pickup-key:hover::after{opacity:1}
+.physical-reward::before,.physical-reward::after{display:none}
+.modal #objectFocus{visibility:hidden}
+@media(max-width:500px),(max-height:440px){.object-head{top:max(7px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}}
+.instrument-destination{position:absolute;width:18px;height:18px;margin:0;padding:0;transform:translate(-50%,-50%);border:1px solid #f1cf8e;border-radius:50%;background:#44354344;box-shadow:0 0 0 2px #29212c66;pointer-events:none}
+.instrument-destination.physical-socket:not(:focus-visible){opacity:0}
+.instrument-destination:focus-visible{outline:2px solid #ffe6a1;outline-offset:4px}
+
+.parlour-scene #vignette::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--marotte-shutter,0);background:radial-gradient(ellipse 66% 77% at 50% 45%,transparent 23%,rgba(27,11,32,.09) 46%,rgba(25,12,33,.52) 72%,rgba(10,7,19,.91) 100%)}
+@media(max-aspect-ratio:4/5){.parlour-scene #vignette::after{background:radial-gradient(ellipse 92% 50% at 50% 44%,transparent 24%,rgba(29,12,35,.12) 49%,rgba(22,11,31,.60) 75%,rgba(10,7,19,.93) 100%)}}

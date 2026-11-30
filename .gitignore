@@ -1,0 +1,40 @@
+# Зависимости, сборка и отчёты проверок
+node_modules/
+/dist/
+/release/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+.eslintcache
+
+# Локальные инструменты и настройки редакторов
+/tools/
+/.tools/
+.cache/
+.vscode/
+.idea/
+.DS_Store
+*.log
+
+# ИИ-помощники и их локальные настройки
+AGENTS.md
+AGENTS.override.md
+CLAUDE.md
+GEMINI.md
+.agents/
+.ai/
+.codex/
+.claude/
+.cursor/
+.cursorrules
+.gemini/
+.windsurf/
+.windsurfrules
+.aider*
+.mcp.json
+.playwright-mcp/
+/.github/copilot-instructions.md
+/.github/instructions/
+/.github/prompts/
+/.github/agents/

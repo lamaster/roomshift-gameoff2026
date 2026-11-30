@@ -1,0 +1,10 @@
+[
+  {"room":"study", "object":"portrait"},
+  {"room":"nursery", "object":"dollhouse"},
+  {"room":"library", "object":"shelflift"},
+  {"room":"post", "object":"dispatch"},
+  {"room":"tower", "object":"geartrain"},
+  {"room":"observatory", "object":"starchart"},
+  {"room":"theatre", "object":"lantern"},
+  {"room":"gamesroom", "object":"tableautomaton"}
+]
