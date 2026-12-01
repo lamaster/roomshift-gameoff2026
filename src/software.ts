@@ -13,6 +13,7 @@ interface TriBatch {
   faceSides?: Uint8Array;
   hasGlass: boolean;
   mesh: T.Mesh;
+  indices: ArrayLike<number>;
   pos: FloatArray;
   uv: FloatArray;
   norm: FloatArray;
@@ -126,17 +127,18 @@ export class SoftwareView {
       const g = o.geometry,
         p = g.attributes.position.array,
         ns = g.attributes.normal.array,
-        total = p.length / 9,
-        center = new Float32Array(total * 3),
-        normal = new Float32Array(total * 3),
-        shade = new Float32Array(total * 3);
-      for (let i = 0; i < total; i++) {
-        const k = i * 9,
-          j = i * 3;
+        indices = g.index?.array ?? Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i),
+        center = new Float32Array(indices.length),
+        normal = new Float32Array(indices.length),
+        shade = new Float32Array(indices.length);
+      for (let j = 0; j < indices.length; j += 3) {
+        const a = 3 * indices[j],
+          b = 3 * indices[j + 1],
+          c = 3 * indices[j + 2];
         let length = 0;
         for (let ax = 0; ax < 3; ax++) {
-          center[j + ax] = (p[k + ax] + p[k + 3 + ax] + p[k + 6 + ax]) / 3;
-          normal[j + ax] = ns[k + ax] + ns[k + 3 + ax] + ns[k + 6 + ax];
+          center[j + ax] = (p[a + ax] + p[b + ax] + p[c + ax]) / 3;
+          normal[j + ax] = ns[a + ax] + ns[b + ax] + ns[c + ax];
           length += normal[j + ax] ** 2;
         }
         const inv = 1 / (Math.sqrt(length) || 1);
@@ -144,8 +146,8 @@ export class SoftwareView {
       }
       let hasGlass = false;
       const fx = g.attributes.response.array;
-      for (let k = 3; k < fx.length; k += 12)
-        if (fx[k] < -0.5) {
+      for (let j = 0; j < indices.length; j += 3)
+        if (fx[indices[j] * 4 + 3] < -0.5) {
           hasGlass = true;
           break;
         }
@@ -153,6 +155,7 @@ export class SoftwareView {
       last.elements[15] = -123;
       this.batches.push({
         mesh: o,
+        indices,
         faceSides: o.userData.twoSidedFaces?.slice(),
         hasGlass,
         pos: p,
@@ -407,7 +410,7 @@ export class SoftwareView {
       bulbChanged = bulbPower !== this.bulbPower;
     this.bulbPower = bulbPower;
     for (const batch of this.batches) {
-      const { mesh, pos, uv, color, center, normal, shade, response, faceSides } = batch;
+      const { mesh, indices, pos, uv, color, center, normal, shade, response, faceSides } = batch;
       if (!mesh.visible) continue;
       const model = mesh.matrixWorld.elements;
       if (batch.hasGlass) {
@@ -429,19 +432,26 @@ export class SoftwareView {
       if (moved || relight || bulbChanged) shade.fill(0);
       const v = this.matrix.multiplyMatrices(view, mesh.matrixWorld).elements;
       this.info.render.calls++;
-      for (let i = 0, j = 0; i < pos.length; i += 9, j += 3) {
+      for (let j = 0; j < indices.length; j += 3) {
+        const a = indices[j],
+          b = indices[j + 1],
+          c = indices[j + 2];
+        const i = a * 3,
+          ib = b * 3,
+          ic = c * 3,
+          off = a * 4;
         const x = center[j],
           y = center[j + 1],
           z = center[j + 2];
         const x0 = pos[i],
           y0 = pos[i + 1],
           z0 = pos[i + 2],
-          x1 = pos[i + 3],
-          y1 = pos[i + 4],
-          z1 = pos[i + 5],
-          x2 = pos[i + 6],
-          y2 = pos[i + 7],
-          z2 = pos[i + 8];
+          x1 = pos[ib],
+          y1 = pos[ib + 1],
+          z1 = pos[ib + 2],
+          x2 = pos[ic],
+          y2 = pos[ic + 1],
+          z2 = pos[ic + 2];
         const d0 = -(v[2] * x0 + v[6] * y0 + v[10] * z0 + v[14]),
           d1 = -(v[2] * x1 + v[6] * y1 + v[10] * z1 + v[14]),
           d2 = -(v[2] * x2 + v[6] * y2 + v[10] * z2 + v[14]);
@@ -460,7 +470,7 @@ export class SoftwareView {
           sy2 = midY - (cy2 / d2) * length;
         const allFront = Math.min(d0, d1, d2) >= near;
         const winding = (sx1 - sx0) * (sy2 - sy0) - (sx2 - sx0) * (sy1 - sy0);
-        const face = i / 9,
+        const face = j / 3,
           cachedSide = faceSides?.[face] ?? 0,
           twoSided = cachedSide !== 0;
         if (
@@ -484,7 +494,7 @@ export class SoftwareView {
             shade[j] = 0;
           }
         }
-        const glass = response[j * 4 + 3] < -0.5;
+        const glass = response[off + 3] < -0.5;
         if (!glass && !shade[j]) {
           const wx = model[0] * x + model[4] * y + model[8] * z + model[12],
             wy = model[1] * x + model[5] * y + model[9] * z + model[13],
@@ -501,8 +511,7 @@ export class SoftwareView {
             ny *= inv;
             nz *= inv;
           }
-          const off = j * 4,
-            em = response[off],
+          const em = response[off],
             spec = response[off + 1];
           let ao = 0.91,
             probe = -1;
@@ -637,18 +646,17 @@ export class SoftwareView {
         const rr = shade[j],
           gg = shade[j + 1],
           bb = shade[j + 2],
-          texIndex = j * 2,
           A = atlasSize;
-        const ua = glass ? z0 : uv[texIndex] * A,
-          ub = glass ? z1 : uv[texIndex + 2] * A,
-          uc = glass ? z2 : uv[texIndex + 4] * A;
-        const va = glass ? y0 + offset : (1 - uv[texIndex + 1]) * A,
-          vb = glass ? y1 + offset : (1 - uv[texIndex + 3]) * A,
-          vc = glass ? y2 + offset : (1 - uv[texIndex + 5]) * A;
+        const ua = glass ? z0 : uv[a * 2] * A,
+          ub = glass ? z1 : uv[b * 2] * A,
+          uc = glass ? z2 : uv[c * 2] * A;
+        const va = glass ? y0 + offset : (1 - uv[a * 2 + 1]) * A,
+          vb = glass ? y1 + offset : (1 - uv[b * 2 + 1]) * A,
+          vc = glass ? y2 + offset : (1 - uv[c * 2 + 1]) * A;
         const street = glass
-          ? response[j * 4 + 3] < -2.5
+          ? response[off + 3] < -2.5
             ? this.nightSky
-            : response[j * 4 + 3] < -1.5
+            : response[off + 3] < -1.5
               ? this.sky
               : this.street
           : null;

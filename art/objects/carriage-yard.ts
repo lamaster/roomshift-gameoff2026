@@ -27,13 +27,13 @@ const iron = 'coachIron',
   leather = 'coachHarness',
   cushion = 'coachCushion';
 const models = [
-  { id: 'coupe', label: ['Бордовое купе', 'Claret brougham'], height: 1.91, paint: wine },
-  { id: 'dogcart', label: ['Двуколка', 'Dogcart'], height: 1.07, paint: 'coachBuff' },
-  { id: 'brake', label: ['Прогулочный брейк', 'Wagonette'], height: 1.25, paint: 'coachNavy' },
-  { id: 'dray', label: ['Багажная фура', 'Luggage dray'], height: 1.2, paint: 'coachBody' },
-  { id: 'gig', label: ['Кабриолет', 'Hooded gig'], height: 1.43, paint: 'coachBuff' },
-  { id: 'parcelvan', label: ['Почтовая фура', 'Parcels van'], height: 1.58, paint: 'coachNavy' },
-  { id: 'landau', label: ['Открытое ландо', 'Landau'], height: 1.4, paint: 'coachCushion' }
+  { id: 'coupe', label: 'Claret brougham', height: 1.91, paint: wine },
+  { id: 'dogcart', label: 'Dogcart', height: 1.07, paint: 'coachBuff' },
+  { id: 'brake', label: 'Wagonette', height: 1.25, paint: 'coachNavy' },
+  { id: 'dray', label: 'Luggage dray', height: 1.2, paint: 'coachBody' },
+  { id: 'gig', label: 'Hooded gig', height: 1.43, paint: 'coachBuff' },
+  { id: 'parcelvan', label: 'Parcels van', height: 1.58, paint: 'coachNavy' },
+  { id: 'landau', label: 'Landau', height: 1.4, paint: 'coachCushion' }
 ] as const;
 type Car = (typeof fleet)[number];
 const fleet = plantCarts.map((track, i) => ({ ...models[i], track, goal: gardenControls[i].goal }));
@@ -53,7 +53,7 @@ const controls: Control[] = fleet.map((car) => {
   const [x, , z] = centre(car);
   return {
     id: car.id,
-    label: [...car.label],
+    label: car.label,
     point: [x, car.height, z],
     min: 0,
     max: railSize - car.track.length,
@@ -633,12 +633,9 @@ export const carriageYard: HouseObject = {
   id: 'carriageyard',
   revision: 'carriage-yard-01',
   room: 'coachhouse',
-  name: ['Каретный сарай', 'The carriage house'],
-  goal: [
-    'Освободите путь бордовому купе до погрузочных ворот.',
-    'Clear a path for the claret carriage to reach the loading gate.'
-  ],
-  success: ['Дверца купе открыта.', 'The carriage door is open.'],
+  name: 'The carriage house',
+  goal: 'Clear a path for the claret carriage to reach the loading gate.',
+  success: 'The carriage door is open.',
   origin: [0.12, -5.987, -0.902],
   eye: cameraEye,
   look: cameraLook,
@@ -653,7 +650,7 @@ export const carriageYard: HouseObject = {
     stations: [
       {
         id: 'gallery',
-        label: ['Смотровая галерея', 'Viewing gallery'],
+        label: 'Viewing gallery',
         eye: cameraEye,
         look: cameraLook,
         fov: 57,

@@ -1,6 +1,6 @@
 import { TorusGeometry } from 'three';
 import type { Builder } from '../../src/geometry';
-import type { HouseObject, InstrumentMove, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { HouseObject, InstrumentMove, ReadControl, XYZ } from '../../src/objects/types';
 import { finish, ribbon, solid, tau, type Point2 } from '../era-craft';
 import { screw } from './cabinet-craft';
 import { makeChainRig } from './chain-rig';
@@ -462,25 +462,19 @@ const poseChainPanel = makeChainRig({
   linkCount,
   chainLength
 });
-const studName: Words = ['Ползунок цепочки', 'Chain stud'];
-const gripName: Words = ['Ручка реквизиторского шкафа', 'Prop cupboard handle'];
+const studName: string = 'Chain stud';
+const gripName: string = 'Prop cupboard handle';
 const knobPoint = (read: ReadControl): XYZ => (read('released') ? restingStud : nodePoint(readNode(read)));
 
 export const stageChain: HouseObject = {
   id: 'stagechain',
   room: 'theatre',
   revision: 'brass-chain-maze-1',
-  name: ['Цепочка реквизитора', 'The property master’s chain'],
-  goal: [
-    'Проведите ползунок по прорези в большое круглое отверстие и потяните ручку шкафа.',
-    'Guide the stud through the cut groove to the round outlet, then pull the cupboard handle.'
-  ],
-  success: ['Реквизиторский шкаф открыт.', 'The prop cupboard is open.'],
-  working: ['Створка шкафа отходит от цепочки.', 'The cupboard door swings free of its chain.'],
-  blocked: () => [
-    'Только по прорези. Дверцу удерживает цепочка.',
-    'Follow a cut groove. The chain holds the cupboard closed.'
-  ],
+  name: 'The property master’s chain',
+  goal: 'Guide the stud through the cut groove to the round outlet, then pull the cupboard handle.',
+  success: 'The prop cupboard is open.',
+  working: 'The cupboard door swings free of its chain.',
+  blocked: () => 'Follow a cut groove. The chain holds the cupboard closed.',
   origin: [4.94, -5.992, 0.563],
   yaw: -Math.PI / 2,
   eye: [0.01, 1.74, 2.94],

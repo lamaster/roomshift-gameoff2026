@@ -1,5 +1,5 @@
 import type { Builder } from '../../src/geometry';
-import type { HouseObject, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { HouseObject, ReadControl, XYZ } from '../../src/objects/types';
 import { finish, solid, tau } from '../era-craft';
 import { chapterKeyLength, drawWardKey } from './ward-key';
 
@@ -24,41 +24,41 @@ type Valve = 'fillSmall' | 'fillLarge' | 'toLarge' | 'toSmall' | 'drainSmall' | 
 type Position = [number, number];
 type Move = { id: string; target?: number };
 const yFull = (tank: Reservoir) => waterline + tank.capacity * division;
-const fittings: { id: Valve; point: XYZ; label: Words; tone: number }[] = [
+const fittings: { id: Valve; point: XYZ; label: string; tone: number }[] = [
   {
     id: 'fillSmall',
     point: [-0.9, yFull(sizes[0]) + 0.292, 0.42],
-    label: ['Наполнить малый бак', 'Fill the small tank'],
+    label: 'Fill the small tank',
     tone: 329.63
   },
   {
     id: 'fillLarge',
     point: [0.6, yFull(sizes[1]) + 0.292, 0.42],
-    label: ['Наполнить большой бак', 'Fill the large tank'],
+    label: 'Fill the large tank',
     tone: 261.63
   },
   {
     id: 'toLarge',
     point: [-0.16, 1.49, 0.45],
-    label: ['Перекачать из малого бака в большой', 'Pump from the small tank to the large tank'],
+    label: 'Pump from the small tank to the large tank',
     tone: 293.66
   },
   {
     id: 'toSmall',
     point: [-0.16, 1.02, 0.45],
-    label: ['Перекачать из большого бака в малый', 'Pump from the large tank to the small tank'],
+    label: 'Pump from the large tank to the small tank',
     tone: 246.94
   },
   {
     id: 'drainSmall',
     point: [-0.9, 0.445, 0.46],
-    label: ['Опорожнить малый бак', 'Drain the small tank'],
+    label: 'Drain the small tank',
     tone: 174.61
   },
   {
     id: 'drainLarge',
     point: [0.6, 0.445, 0.46],
-    label: ['Опорожнить большой бак', 'Drain the large tank'],
+    label: 'Drain the large tank',
     tone: 146.83
   }
 ];
@@ -478,13 +478,10 @@ export const measuringTanks: HouseObject = {
   room: 'engine',
   revision: 'feedwater-measures-1',
   latches: true,
-  name: ['Мерные баки', 'Measuring tanks'],
-  goal: [
-    'Наберите четыре деления в большом баке. Капля наполняет бак, нижний вентиль сливает его, стрелки перекачивают воду между баками.',
-    'Bring the large tank to the brass fourth mark. The upper wheels fill, the lower wheels drain and the arrows pump between tanks.'
-  ],
-  success: ['Ключ доступен в боковом лючке.', 'Take the key through the service hatch.'],
-  working: ['Поплавок поднял ключ к защёлке.', 'The float has brought the key to the hatch.'],
+  name: 'Measuring tanks',
+  goal: 'Bring the large tank to the brass fourth mark. The upper wheels fill, the lower wheels drain and the arrows pump between tanks.',
+  success: 'Take the key through the service hatch.',
+  working: 'The float has brought the key to the hatch.',
   origin: [-1.72, -5.988, 4.87],
   yaw: Math.PI,
   eye: [0.14, 1.88, 4.16],
@@ -497,7 +494,7 @@ export const measuringTanks: HouseObject = {
   practical: { point: [0.36, 2.84, 0.85], color: [1, 0.81, 0.61], power: 0.38 },
   controls: sizes.map((t) => ({
     id: t.id.toLowerCase(),
-    label: t.id === 'Small' ? ['Малый уровень', 'Small tank level'] : ['Большой уровень', 'Large tank level'],
+    label: t.id === 'Small' ? 'Small tank level' : 'Large tank level',
     point: [t.x, waterline, 0.3],
     min: 0,
     max: t.capacity,

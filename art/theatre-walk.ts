@@ -26,10 +26,10 @@ export function theatreWalk(eye: XYZ, look: XYZ, controls: string[]): Installati
   const gallery = room(0.62, upperEye, 3.44);
   return {
     stations: [
-      { id: 'prompt', label: ['Prompt desk', 'Prompt desk'], eye, look, controls, objectView: true },
+      { id: 'prompt', label: 'Prompt desk', eye, look, controls, objectView: true },
       {
         id: 'circle',
-        label: ['Dress circle', 'Dress circle'],
+        label: 'Dress circle',
         eye: gallery,
         look: room(0.35, -1.53, -2.85),
         fov: 73,

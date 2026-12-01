@@ -187,12 +187,9 @@ function quilt(c: CanvasRenderingContext2D, w: number, h: number) {
 export const box: HouseObject = {
   id: 'box',
   room: 'study',
-  name: ['Шкатулка Веспера', 'Vesper’s Keepsake Box'],
-  goal: [
-    'Сдвиньте латунную защёлку вправо, чтобы открыть шкатулку.',
-    'Slide the brass catch to the right to open the box.'
-  ],
-  success: ['На бархате лежат карманные часы.', 'A pocket watch rests on the velvet.'],
+  name: 'Vesper’s Keepsake Box',
+  goal: 'Slide the brass catch to the right to open the box.',
+  success: 'A pocket watch rests on the velvet.',
   origin: [-1.65, -2.314, -0.865],
   yaw: 0.025,
   eye: [0.185, 1.01, 1.0],
@@ -204,7 +201,7 @@ export const box: HouseObject = {
   controls: [
     {
       id: 'catch',
-      label: ['Латунная защёлка', 'Brass catch'],
+      label: 'Brass catch',
       point: [-0.027, 0.17, 0.252],
       axis: [1, 0, 0],
       step: 0.158,

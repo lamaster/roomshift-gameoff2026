@@ -433,9 +433,9 @@ function build(kit: Craft) {
 export const circuit: HouseObject = {
   id: 'circuit',
   room: 'theatre',
-  name: ['Лампа суфлёра', 'The prompter’s lamp'],
-  goal: ['Вставьте вилку в розетку, чтобы осветить ноты.', 'Slide the plug into the socket to light the score.'],
-  success: ['Лампа зажглась. Суфлёр снова видит ноты.', 'The lamp is on. The prompter can read the score.'],
+  name: 'The prompter’s lamp',
+  goal: 'Slide the plug into the socket to light the score.',
+  success: 'The lamp is on. The prompter can read the score.',
   origin: [-4.77, -4.77, -2.13],
   yaw: 0.1,
   eye: [-0.32, 0.86, 2.18],
@@ -446,7 +446,7 @@ export const circuit: HouseObject = {
   controls: [
     {
       id: 'plug',
-      label: ['Вилка', 'Plug'],
+      label: 'Plug',
       point: start,
       axis,
       step: travel,

@@ -1,4 +1,4 @@
-import type { Control, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { Control, ReadControl, XYZ } from '../../src/objects/types';
 
 export const columns = 6,
   rows = 5,
@@ -7,7 +7,7 @@ export const bedY = 0.226;
 
 export type PrintingSort = {
   id: string;
-  label: Words;
+  label: string;
   horizontal: boolean;
   lane: number;
   length: number;
@@ -17,7 +17,7 @@ export type PrintingSort = {
 export const printingSorts: PrintingSort[] = [
   {
     id: 'typeLine',
-    label: ['Строка с медным ушком', 'Type line with a copper eye'],
+    label: 'Type line with a copper eye',
     horizontal: true,
     lane: 2,
     length: 3,
@@ -26,7 +26,7 @@ export const printingSorts: PrintingSort[] = [
   },
   {
     id: 'rule',
-    label: ['Длинная линейка справа', 'Right-hand rule'],
+    label: 'Right-hand rule',
     horizontal: false,
     lane: 4,
     length: 2,
@@ -35,7 +35,7 @@ export const printingSorts: PrintingSort[] = [
   },
   {
     id: 'margin',
-    label: ['Верхний правый марзан', 'Upper right spacer'],
+    label: 'Upper right spacer',
     horizontal: false,
     lane: 5,
     length: 2,
@@ -44,7 +44,7 @@ export const printingSorts: PrintingSort[] = [
   },
   {
     id: 'leftQuad',
-    label: ['Левый квадрат', 'Left quad'],
+    label: 'Left quad',
     horizontal: false,
     lane: 0,
     length: 2,
@@ -53,17 +53,17 @@ export const printingSorts: PrintingSort[] = [
   },
   {
     id: 'sideQuad',
-    label: ['Нижний правый квадрат', 'Lower right quad'],
+    label: 'Lower right quad',
     horizontal: false,
     lane: 5,
     length: 2,
     start: 3,
     goal: 3
   },
-  { id: 'centre', label: ['Средник', 'Centre spacer'], horizontal: false, lane: 3, length: 2, start: 1, goal: 3 },
+  { id: 'centre', label: 'Centre spacer', horizontal: false, lane: 3, length: 2, start: 1, goal: 3 },
   {
     id: 'heading',
-    label: ['Длинная верхняя отбивка', 'Long head spacer'],
+    label: 'Long head spacer',
     horizontal: true,
     lane: 0,
     length: 3,
@@ -72,14 +72,14 @@ export const printingSorts: PrintingSort[] = [
   },
   {
     id: 'headQuad',
-    label: ['Верхний квадрат', 'Top quad'],
+    label: 'Top quad',
     horizontal: true,
     lane: 0,
     length: 2,
     start: 4,
     goal: 3
   },
-  { id: 'foot', label: ['Нижняя отбивка', 'Foot spacer'], horizontal: true, lane: 4, length: 2, start: 2, goal: 1 }
+  { id: 'foot', label: 'Foot spacer', horizontal: true, lane: 4, length: 2, start: 2, goal: 1 }
 ];
 
 export function sortCentre(sort: PrintingSort, start = sort.start): XYZ {

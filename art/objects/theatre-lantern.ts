@@ -1,6 +1,6 @@
 import { Matrix4, Vector3 } from 'three';
 import type { Builder } from '../../src/geometry';
-import type { Control, HouseObject, InstrumentMove, Words, XYZ } from '../../src/objects/types';
+import type { Control, HouseObject, InstrumentMove, XYZ } from '../../src/objects/types';
 import { finish, place, ribbon, solid, type Point2 } from '../era-craft';
 import { promptOrigin, theatreWalk } from '../theatre-walk';
 import { pin } from './optician';
@@ -43,7 +43,6 @@ const even = (value: number, from: number, to: number) => {
   const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
-const label = (english: string): Words => [english, english];
 const start = '1100101010111110';
 const lines = Array.from({ length: 16 }, (_, index) => {
   const row = index >> 2,
@@ -65,7 +64,7 @@ const lines = Array.from({ length: 16 }, (_, index) => {
 const address = new Map(lines.map((s) => [s.id, s]));
 const controls: Control[] = lines.map((s) => ({
   id: s.id,
-  label: label('Lift line ' + (s.row + 1) + ', curtain ' + (s.column + 1)),
+  label: 'Lift line ' + (s.row + 1) + ', curtain ' + (s.column + 1),
   point: s.point,
   min: 0,
   max: 1,
@@ -314,12 +313,10 @@ export const lanternWorkshop: HouseObject = {
   room: 'theatre',
   revision: 'festoon-lift-lines-1',
   latches: true,
-  name: label('The Curtain Machine'),
-  goal: label(
-    'Raise all four curtains. Each crank reverses the lift lines in its row and column. The ivory knob points up when the line is raised.'
-  ),
-  success: label('The exit key descends on the centre fly line.'),
-  working: label('The centre fly takes its cue.'),
+  name: 'The Curtain Machine',
+  goal: 'Raise all four curtains. Each crank reverses the lift lines in its row and column. The ivory knob points up when the line is raised.',
+  success: 'The exit key descends on the centre fly line.',
+  working: 'The centre fly takes its cue.',
   origin,
   eye,
   look,

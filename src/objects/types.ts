@@ -3,14 +3,13 @@ import type { Builder } from '../geometry';
 import type { RoomKey } from '../campaign';
 
 export type XYZ = [number, number, number];
-export type Words = [string, string];
 type ObjectFraming = { eye: XYZ; look: XYZ; width: number; height: number };
 export type ReadControl = (id: string) => number;
 export type DiagnosticSample = { point: XYZ; stage: 'travel' | 'stop'; detail?: number };
-export type DiagnosticRun = { duration: number; sample: (elapsed: number) => DiagnosticSample; message?: Words };
+export type DiagnosticRun = { duration: number; sample: (elapsed: number) => DiagnosticSample; message?: string };
 export type InspectionStation = {
   id: string;
-  label: Words;
+  label: string;
   eye: XYZ;
   look: XYZ;
   fov?: number;
@@ -25,14 +24,14 @@ export type Installation = {
   follow?: (read: ReadControl, phase: number) => XYZ | null;
 };
 export type Placement = {
-  seats: { point: XYZ; label: Words }[];
+  seats: { point: XYZ; label: string }[];
   slide?: boolean;
   canOccupy?: (id: string, seat: number, read: ReadControl) => boolean;
 };
 export type Voice = 'wood' | 'metal' | 'paper' | 'glass' | 'bell' | 'water' | 'spark' | 'wheel' | 'air' | 'gear';
 export type Control = {
   id: string;
-  label: Words;
+  label: string;
   point: XYZ;
   min: number;
   max: number;
@@ -70,7 +69,7 @@ export interface Pose {
   hovered?: string;
   parlour?: { beat: 'loss' | 'rewind'; time: number; reduceMotion: boolean };
   act?: { id: string; t: number; before?: number[]; duration?: number; reverse?: boolean };
-  drag?: { id: string; delta: XYZ };
+  drag?: { id: string; delta: XYZ; railTarget?: number };
   shift: (part: string, x: number, y: number, z: number) => void;
   turn: (part: string, pivot: XYZ, axis: XYZ, radians: number) => void;
   displaceAndTurn: (part: string, control: string, pivot: XYZ, axis: XYZ, radians: number) => void;
@@ -81,12 +80,14 @@ export interface Pose {
 export type InstrumentMove = { id: string; target?: number };
 export type InstrumentHandle = {
   id: string;
-  label: Words;
+  label: string;
   point: (read: ReadControl) => XYZ;
   part?: string;
+  /** Position on the moving part used to steer and snap a handle constrained to rails. */
+  railAnchor?: XYZ;
   available?: (read: ReadControl) => boolean;
-  labelAt?: (read: ReadControl) => Words;
-  targetLabel?: (value: number) => Words;
+  labelAt?: (read: ReadControl) => string;
+  targetLabel?: (value: number) => string;
   practiceOnly?: boolean;
   kind?: 'tap' | 'drop' | 'trace' | 'dial';
   rotate?: boolean;
@@ -112,9 +113,9 @@ type ObjectLight = { point: XYZ; power: number; color: XYZ };
 export interface HouseObject {
   id: string;
   room: RoomKey;
-  name: Words;
-  goal: Words;
-  success: Words;
+  name: string;
+  goal: string;
+  success: string;
   revision?: string;
   installation?: Installation;
   placement?: Placement;
@@ -140,12 +141,12 @@ export interface HouseObject {
   validValues?: (read: ReadControl) => boolean;
   usesHomeLighting?: boolean;
   canSet?: (id: string, from: number, to: number, read: ReadControl) => boolean;
-  blocked?: (id: string, read: ReadControl) => Words;
+  blocked?: (id: string, read: ReadControl) => string;
   blockedPart?: (id: string, read: ReadControl) => string | null;
-  feedback?: (read: ReadControl) => Words;
+  feedback?: (read: ReadControl) => string;
   operating?: (read: ReadControl) => number;
   completionSeconds?: number;
-  working?: Words;
+  working?: string;
   build: (kit: Craft) => void;
   pose?: (p: Pose) => void;
   practical?: ObjectLight & { cue?: (pose: Pose) => ObjectLight | undefined };

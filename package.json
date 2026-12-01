@@ -1,5 +1,6 @@
 {
   "name": "room-shift",
+  "description": "A Victorian puzzle game made for Game Off 2026.",
   "version": "1.0.0",
   "private": true,
   "type": "module",

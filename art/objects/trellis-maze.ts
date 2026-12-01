@@ -6,7 +6,6 @@ import type {
   InstrumentHandle,
   Pose,
   ReadControl,
-  Words,
   XYZ
 } from '../../src/objects/types';
 import {
@@ -33,18 +32,9 @@ import { archPoint, buildTrellis, gatePivot, gripPoint, keyPoint, latchPoint, wi
 const origin: XYZ = [0.16, -4.79, -0.18],
   eye: XYZ = [0.07, 5.95, 4.3],
   look: XYZ = [0, 0.31, -0.18];
-const rackLabels: Words[] = [
-  ['Северный ряд', 'North row'],
-  ['Южный ряд', 'South row'],
-  ['Средняя аллея', 'Middle avenue']
-];
-const lampLabel: Words = ['Фонарь садовника', 'Gardener’s lantern'];
-const stepLabel: Words[] = [
-  ['На север', 'Roll north'],
-  ['На восток', 'Roll east'],
-  ['На юг', 'Roll south'],
-  ['На запад', 'Roll west']
-];
+const rackLabels: string[] = ['North row', 'South row', 'Middle avenue'];
+const lampLabel: string = 'Gardener’s lantern';
+const stepLabel: string[] = ['Roll north', 'Roll east', 'Roll south', 'Roll west'];
 const offscreen: XYZ = [1000, 0, 0],
   up: XYZ = [0, 1, 0];
 const canonical = initialGarden.slice() as GardenState;
@@ -106,7 +96,7 @@ const handles: InstrumentHandle[] = [
   ),
   {
     id: 'gateLatch',
-    label: ['Задвижка калитки', 'Gate bolt'],
+    label: 'Gate bolt',
     kind: 'tap',
     point: () => latchPoint,
     available: (r) => atGardenGate(readGarden(r)),
@@ -116,7 +106,7 @@ const handles: InstrumentHandle[] = [
 
 const controls: Control[] = names.map((id, i) => ({
   id,
-  label: i === 1 ? lampLabel : ['Садовая каретка', 'Garden carriage'],
+  label: i === 1 ? lampLabel : 'Garden carriage',
   point: [-0.18, 0.21, 0.28],
   min: i < 3 || id.endsWith('Offset') ? 0 : -2,
   max: i === 0 ? gardenLayouts.length - 1 : i === 1 ? pathMasks.length - 1 : id.endsWith('Offset') ? 1 : 2,
@@ -272,12 +262,9 @@ export const trellisMaze: HouseObject = {
   id: 'trellismaze',
   room: 'garden',
   revision: 'glasshouse-walks-1',
-  name: ['Подвижные шпалеры', 'The sliding trellises'],
-  goal: [
-    'Сдвигайте ряды, чтобы провести фонарь по гравийной дорожке. Сначала позвоните в колокол справа, затем откройте калитку у ключа.',
-    'Slide the beds to make a gravel path. Roll the lantern to the bell on the right, then to the key gate.'
-  ],
-  success: ['Ключ висит на крюке открытой калитки.', 'The key hangs inside the open gate.'],
+  name: 'The sliding trellises',
+  goal: 'Slide the beds to make a gravel path. Roll the lantern to the bell on the right, then to the key gate.',
+  success: 'The key hangs inside the open gate.',
   origin,
   eye,
   look,
@@ -291,7 +278,7 @@ export const trellisMaze: HouseObject = {
     stations: [
       {
         id: 'gallery',
-        label: ['Галерея садовника', 'Garden gallery'],
+        label: 'Garden gallery',
         eye,
         look,
         fov: 62,

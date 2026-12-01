@@ -63,22 +63,33 @@ void main(){
  float ambientOpen=mix(.19,1.,roomAO.r);
  vec3 shade=mix(groundLight,overheadLight,up)*ambientOpen;
  vec3 key=vec3(0.);float glint=0.;
+ float angle=max(0.,dot(n,-sunDirection));
+ float sunGlint=pow(max(dot(n,normalize(viewDir-sunDirection)),0.),24.);
+ float sunShadow=-1.;
  for(int i=0;i<${maxPanes};i++){
    if(i>=wCount)break;
    vec3 delta=world-wPos[i],u=wU[i],v=wV[i],inside=wNormal[i];
    float dep=dot(delta,inside);if(dep<-.04)continue;
-   vec3 incoming=sunDirection;vec4 projection=wProjection[i];
-   vec2 uv=vec2(dot(delta,u),dot(delta,v));vec2 projected=uv+dep*projection.xy;
+   vec4 projection=wProjection[i];
+   vec2 uv=vec2(dot(delta,u),dot(delta,v));
    vec2 size=wRange[i].xy;
-   float soft=.055+dep*.035;
-   vec2 band=smoothstep(vec2(-soft),vec2(soft),projected+size)-smoothstep(vec2(-soft),vec2(soft),projected-size);
-   float edge=band.x*band.y*projection.z;
-   vec2 sash=projected+wRange[i].zw;
-   float bars=sashBars(sash,vec2(.019+dep*.012),wPattern[i]);
-   float angle=max(0.,dot(n,-incoming));
-   float activeShadow=1.;if(edge>.001 && angle>.001)activeShadow=surfaceVisibility(0,world,n,angle);
-   float spot=edge*(.32+.68*bars)*angle*activeShadow/(1.+dep*.055);
-   key+=directLight*spot;
+   if(projection.z>0.){
+     vec2 projected=uv+dep*projection.xy;
+     float soft=.055+dep*.035;
+     vec2 band=smoothstep(vec2(-soft),vec2(soft),projected+size)-smoothstep(vec2(-soft),vec2(soft),projected-size);
+     float edge=band.x*band.y*projection.z;
+     if(edge>0.){
+       float activeShadow=1.;
+       if(edge>.001 && angle>.001){
+         if(sunShadow<0.)sunShadow=surfaceVisibility(0,world,n,angle);
+         activeShadow=sunShadow;
+       }
+       float bars=sashBars(projected+wRange[i].zw,vec2(.019+dep*.012),wPattern[i]);
+       float spot=edge*(.32+.68*bars)*angle*activeShadow/(1.+dep*.055);
+       key+=directLight*spot;
+       glint+=edge*sunGlint*activeShadow*.8;
+     }
+   }
    float spread=.90+.79*max(dep,0.);
    vec2 hi=(uv+size)/spread,lo=(uv-size)/spread;
    vec2 solidAngle=.5*(hi*inversesqrt(1.+hi*hi)-lo*inversesqrt(1.+lo*lo));
@@ -86,9 +97,9 @@ void main(){
    vec3 toward=toCenter*inversesqrt(.12+dot(toCenter,toCenter));
    float fill=1.55*projection.w*solidAngle.x*solidAngle.y*max(dot(n,toward)*.75+.25,0.);
    shade+=skyFill*fill*mix(.39,1.,roomAO.r);
-   glint+=edge*pow(max(dot(n,normalize(viewDir-incoming)),0.),24.)*activeShadow*.8;
  }
  for(int i=0;i<3;i++){
+   if(fixtureGain[i]==0.)continue;
    vec3 delta=fires[i]-world;float dd=dot(delta,delta)+.015;vec3 dir=delta*inversesqrt(dd);
    float intensity=i==0?2.25+.13*sin(clock*8.)+.095*sin(clock*12.7):i==1?1.75:2.35;
    vec3 tintLight=i==0?vec3(1.,.41,.18):i==1?vec3(1.,.68,.32):vec3(1.,.72,.45);

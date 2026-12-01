@@ -160,9 +160,11 @@ export class WebGPUView {
         this.programs.set(name, { source, vertex, fragment, frameLayout, layout });
         // Validate the real geometry, texture and depth layouts before choosing this canvas.
         const depth = name !== 'resolve' && name !== 'scatter';
-        const surfaces: AttachmentFormat[] = [{ format: 'rgba8unorm', flipped: true, depth }];
+        const surfaces: AttachmentFormat[] = [
+          { format: name === 'shadow' ? 'r8unorm' : 'rgba8unorm', flipped: true, depth }
+        ];
         if (['room', 'dust', 'stars', 'resolve'].includes(name))
-          surfaces.push({ format: this.format, flipped: false, depth: true });
+          surfaces.push({ format: this.format, flipped: false, depth: name !== 'resolve' });
         await Promise.all(
           surfaces.map(async (surface) => {
             const pipeline = await this.device.createRenderPipelineAsync(this.descriptor(name, surface, false));
@@ -350,7 +352,7 @@ export class WebGPUView {
     pass.draw(3);
   }
 
-  render(scene: T.Scene, camera: T.Camera) {
+  render(scene: T.Scene, camera: T.Camera, depth = this.target?.depthBuffer ?? true) {
     const target = this.target;
     const width = target?.width ?? this.domElement.width,
       height = target?.height ?? this.domElement.height;
@@ -358,16 +360,16 @@ export class WebGPUView {
     const surface = {
       format: attachments?.format ?? this.format,
       flipped: !!target,
-      depth: target ? target.depthBuffer : true
+      depth
     };
     const colorView = attachments?.color.view ?? this.context.getCurrentTexture().createView();
-    if (!target && !this.canvasDepth)
+    if (!target && depth && !this.canvasDepth)
       this.canvasDepth = this.device.createTexture({
         size: [width, height],
         format: 'depth32float',
         usage: GPUTextureUsage.RENDER_ATTACHMENT
       });
-    const depthView = target ? attachments?.depth?.view : this.canvasDepth!.createView();
+    const depthView = depth ? (target ? attachments?.depth?.view : this.canvasDepth!.createView()) : undefined;
     const viewport = target?.viewport ?? this.viewport.set(0, 0, width, height);
     const scissor = target?.scissorTest ? target.scissor : null;
     const partial =
@@ -378,7 +380,12 @@ export class WebGPUView {
     const pass = commands.beginRenderPass({
       colorAttachments: [{ view: colorView, loadOp: partial ? 'load' : 'clear', clearValue, storeOp: 'store' }],
       depthStencilAttachment: depthView
-        ? { view: depthView, depthLoadOp: partial ? 'load' : 'clear', depthClearValue: 1, depthStoreOp: 'store' }
+        ? {
+            view: depthView,
+            depthLoadOp: partial && target?.depthTexture ? 'load' : 'clear',
+            depthClearValue: 1,
+            depthStoreOp: target?.depthTexture ? 'store' : 'discard'
+          }
         : undefined
     });
     pass.setViewport(viewport.x, viewport.y, viewport.z, viewport.w, 0, 1);

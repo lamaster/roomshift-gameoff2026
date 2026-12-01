@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Builder } from '../../src/geometry';
-import type { HouseObject, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { HouseObject, ReadControl, XYZ } from '../../src/objects/types';
 import { sunDirection } from '../../src/window-design';
 import { chapterKeyLength, drawWardKey } from './ward-key';
 
@@ -8,7 +8,7 @@ type Point = [number, number];
 type ScreenId = 'wide' | 'narrow';
 type Grille = {
   id: ScreenId;
-  label: Words;
+  label: string;
   z: number;
   width: number;
   slope: number;
@@ -32,7 +32,7 @@ const plateY = (z: number) => plate.y + plate.slope * (z - plate.z);
 const grilles: Grille[] = [
   {
     id: 'wide',
-    label: ['Широкая рама', 'Wide frame'],
+    label: 'Wide frame',
     z: -0.36,
     width: 1.32,
     slope: -0.45,
@@ -47,7 +47,7 @@ const grilles: Grille[] = [
   },
   {
     id: 'narrow',
-    label: ['Узкая рама', 'Narrow frame'],
+    label: 'Narrow frame',
     z: -0.59,
     width: 0.675,
     slope: 3.05,
@@ -73,14 +73,11 @@ function shadeAtPot(x: number, read: ReadControl) {
 }
 const matching = (read: ReadControl) =>
   potCenters.reduce((n, x, i) => n + Number(shadeAtPot(x, read) === goalShades[i]), 0);
-const feedback: Words[] = [
-  [
-    'Сравните тень на белой плитке с биркой над ней.',
-    'Compare the shadow on each white tile with the tag above it.'
-  ],
-  ['Одна тень совпала с биркой.', 'One shadow matches its tag.'],
-  ['Две тени совпали с бирками.', 'Two shadows match their tags.'],
-  ['Узор на всех трёх плитках совпал.', 'All three shadows match.']
+const feedback: string[] = [
+  'Compare the shadow on each white tile with the tag above it.',
+  'One shadow matches its tag.',
+  'Two shadows match their tags.',
+  'All three shadows match.'
 ];
 
 function materials(a: Builder) {
@@ -651,16 +648,10 @@ export const shadeFrames: HouseObject = {
   room: 'garden',
   revision: 'orangery-sashes-1',
   usesHomeLighting: true,
-  name: ['Теневые рамы', 'Shade frames'],
-  goal: [
-    'Сдвигайте обе рамы. Тень на белой плитке должна совпасть с биркой каждого растения.',
-    'Slide both frames. Match the shadow on each white tile to the tag on its pot.'
-  ],
-  success: ['Ключ лежит в семенном ящике.', 'The key lies in the seed drawer.'],
-  working: [
-    'Камелия раскрывается, под столом выдвигается ящик.',
-    'The camellia opens and the seed drawer slides out.'
-  ],
+  name: 'Shade frames',
+  goal: 'Slide both frames. Match the shadow on each white tile to the tag on its pot.',
+  success: 'The key lies in the seed drawer.',
+  working: 'The camellia opens and the seed drawer slides out.',
   origin: [3.72, -4.795, 1.34],
   yaw,
   eye: [0.04, 2.45, 3.1],

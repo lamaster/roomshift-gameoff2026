@@ -5,7 +5,6 @@ import { HangingChain, type ChainCabinet } from './hanging-chain';
 interface ChainRig {
   readNode: (read: ReadControl) => number;
   nodePoint: (node: number) => XYZ;
-  neighbors?: (read: ReadControl) => readonly number[];
   outlet: number;
   restingStud: XYZ;
   pivot: XYZ;
@@ -17,7 +16,6 @@ interface ChainRig {
 export function makeChainRig({
   readNode,
   nodePoint,
-  neighbors,
   outlet,
   restingStud,
   pivot,
@@ -48,27 +46,6 @@ export function makeChainRig({
   const studs = new WeakMap<Pose, StudMotion>();
   const chains = new WeakMap<Pose, HangingChain>();
   const smooth = MathUtils.smoothstep;
-  function guidedPoint(p: Pose, target: number) {
-    if (!neighbors || p.drag?.id !== 'stud' || p.value('released')) return;
-    const [x, y] = nodePoint(target),
-      [dx, dy] = p.drag.delta;
-    let best = dx * dx + dy * dy,
-      result: { node: number; x: number; y: number } | undefined;
-    for (const node of neighbors(p.value)) {
-      const point = nodePoint(node),
-        sx = point[0] - x,
-        sy = point[1] - y;
-      const along = MathUtils.clamp((dx * sx + dy * sy) / (sx * sx + sy * sy), 0, 1);
-      const px = sx * along,
-        py = sy * along,
-        error = (dx - px) ** 2 + (dy - py) ** 2;
-      if (error + 0.000001 < best) {
-        best = error;
-        result = { node, x: x + px, y: y + py };
-      }
-    }
-    return result;
-  }
   function studPosition(p: Pose, toward: ReadonlyMap<number, number>): XYZ {
     const target = readNode(p.value);
     let stud = studs.get(p);
@@ -99,19 +76,23 @@ export function makeChainRig({
       stud.parked = false;
     }
     stud.release = MathUtils.clamp(stud.release + (disengaged ? 4.3 : -7.2) * dt, 0, 1);
-    const guide = guidedPoint(p, target);
-    let travel = stud.release === 0 ? dt * 3.45 : 0;
+    const drag = p.drag?.id === 'stud' && !p.value('released') ? p.drag : undefined;
+    if (drag?.railTarget !== undefined) {
+      const [x, y] = nodePoint(target);
+      stud.a = target;
+      stud.b = drag.railTarget;
+      stud.x = x + drag.delta[0];
+      stud.y = y + drag.delta[1];
+    }
+    let travel = stud.release === 0 && drag?.railTarget === undefined ? dt * 3.45 : 0;
     while (travel > 0) {
       if (stud.a === stud.b) {
-        const next = stud.a === target ? guide?.node : toward.get(stud.a);
+        const next = toward.get(stud.a);
         if (next === undefined || next === stud.a) break;
         stud.b = next;
       }
-      const tracing =
-        guide && ((stud.a === target && stud.b === guide.node) || (stud.b === target && stud.a === guide.node));
       const node = toward.get(stud.a) === stud.b ? stud.b : stud.a;
-      const x = tracing ? guide.x : nodePoint(node)[0],
-        y = tracing ? guide.y : nodePoint(node)[1];
+      const [x, y] = nodePoint(node);
       const dx = x - stud.x,
         dy = y - stud.y,
         distance = Math.hypot(dx, dy);
@@ -122,7 +103,6 @@ export function makeChainRig({
       }
       stud.x = x;
       stud.y = y;
-      if (tracing) break;
       stud.a = node;
       stud.b = node;
       travel -= distance;
@@ -177,8 +157,10 @@ export function makeChainRig({
       chain.reset(tip, p.mountFrame, angle);
       draw(chain, p);
     } else if (chain.advance(dt, tip, p.mountFrame, angle, stud.free)) draw(chain, p);
-    tip.fromArray(chain.positions, linkCount * 3);
-    p.shift('stud', tip.x, tip.y + 0.074, tip.z - 0.013);
+    if (stud.free) {
+      tip.fromArray(chain.positions, linkCount * 3);
+      p.shift('stud', tip.x, tip.y + 0.074, tip.z - 0.013);
+    } else p.shift('stud', ...button);
     for (const part of ['grip', 'grip:face']) p.turn(part, pivot, [0, 1, 0], angle);
     p.visible('reward-key', open > 0.11 && !p.keyTaken);
     return angle;

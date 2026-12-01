@@ -4,7 +4,6 @@ import type {
   InstrumentHandle,
   InstrumentMove,
   ReadControl,
-  Words,
   XYZ
 } from '../../src/objects/types';
 
@@ -17,27 +16,27 @@ export const profiles = [
     id: 'closeComb',
     interval: 1,
     rack: [-0.893, 1.09, 0.425] as XYZ,
-    label: ['Ближние зубцы', 'Close-set comb'] as Words,
+    label: 'Close-set comb',
     tone: 468
   },
   {
     id: 'middleComb',
     interval: 2,
     rack: [-0.396, 1.165, 0.46] as XYZ,
-    label: ['Средние зубцы', 'Middle-span comb'] as Words,
+    label: 'Middle-span comb',
     tone: 392
   },
   {
     id: 'bridgeComb',
     interval: 4,
     rack: [0.521, 1.231, 0.495] as XYZ,
-    label: ['Широкие зубцы', 'Wide-span comb'] as Words,
+    label: 'Wide-span comb',
     tone: 311
   }
 ];
 const names = profiles.map((p) => p.id);
 const boltId = 'vaultBolt';
-export const boltLabel: Words = ['Выдвижной засов', 'Draw the bolt'];
+export const boltLabel: string = 'Draw the bolt';
 export const boltAt: XYZ = [-0.39, 0.665, 0.463];
 export const boltStroke = 0.71;
 export const boltPoint = (amount: number): XYZ => [boltAt[0] + amount * boltStroke, boltAt[1], boltAt[2]];

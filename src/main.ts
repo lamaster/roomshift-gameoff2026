@@ -27,6 +27,7 @@ import { createRoomKinetics } from '../art/room-kinetics';
 import { buildRoomCards } from './room-cards';
 import { bindFullscreen } from './fullscreen';
 import { RoomComparison } from './room-comparison';
+import { LookInertia } from './look-inertia';
 import { Puzzle, inverse, sameTurn, type Turn } from './puzzle';
 declare const __DEBUG_CONTROLS__: boolean;
 
@@ -101,7 +102,13 @@ function save(key: string, val: any) {
     localStorage.setItem(storagePrefix + key, JSON.stringify(val));
   } catch {}
 }
-const small = matchMedia('(pointer:coarse)').matches;
+const coarsePointer = matchMedia('(pointer:coarse)');
+const small = coarsePointer.matches;
+for (const event of ['selectstart', 'contextmenu', 'dblclick']) {
+  document.addEventListener(event, (e) => {
+    if (coarsePointer.matches) e.preventDefault();
+  });
+}
 const low = small && ((navigator as any).deviceMemory || 4) <= 4;
 const settings = read('preferences') || {};
 const sound = new Sound();
@@ -165,6 +172,14 @@ let modalReturn: 'pause' | null = null,
   film = 0;
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+const quarterTurn = Math.PI / 2;
+function resistedTurnAngle(angle: number) {
+  const excess = Math.abs(angle) - quarterTurn;
+  if (excess <= 0) return angle;
+  // Match the drag speed at the stop, then approach the original 4.5° of play.
+  const limit = 0.05 * quarterTurn;
+  return Math.sign(angle) * (quarterTurn + (limit * excess) / (limit + excess));
+}
 const smooth = (t: number) => {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
@@ -191,11 +206,11 @@ function refresh() {
   btn('roomTab').setAttribute('aria-pressed', String(!objects));
   if (catalogue) {
     for (const { button, design, index, status } of objectCards) {
-      updateCard(button, status, index, rooms[index].name.en + ' · ' + design.name[1]);
+      updateCard(button, status, index, rooms[index].name + ' · ' + design.name);
     }
     roomList.setAttribute('aria-label', copy.roomList);
     roomCards.forEach((card) => {
-      updateCard(card.button, card.status, card.index, rooms[card.index].name.en, clearedRooms.has(card.index));
+      updateCard(card.button, card.status, card.index, rooms[card.index].name, clearedRooms.has(card.index));
     });
   }
   const teaching = lessonActive && lessonStep > 0 && (mode === 'play' || mode === 'rejoin' || mode === 'restore');
@@ -209,7 +224,7 @@ function refresh() {
   }
   document.body.classList.toggle('later-room', stage > 0);
   const room = rooms[stage];
-  if (!catalogue && mode !== 'object') label('room', room.name.en);
+  if (!catalogue && mode !== 'object') label('room', room.name);
   label('sound', sound.enabled ? copy.mute : copy.unmute);
   get('soundIcon').setAttribute('href', sound.enabled ? '#i-audio' : '#i-mute');
   btn('sound').setAttribute('aria-pressed', String(sound.enabled));
@@ -463,6 +478,7 @@ async function boot() {
   const canvasPointers = new Map<number, PointerEvent>(),
     fingers = new Map<number, { x: number; y: number }>(),
     keys = new Set<string>();
+  const lookInertia = new LookInertia();
   let lastTime = 0,
     renderH = 1,
     doorAimTime = 0;
@@ -475,6 +491,7 @@ async function boot() {
     ? Math.min(gpu!.capabilities.maxTextureSize, glContext.getParameter(glContext.MAX_RENDERBUFFER_SIZE))
     : (gpu?.capabilities.maxTextureSize ?? 16384);
   function face(target: T.Vector3, immediate = false) {
+    lookInertia.stop();
     const d = target.clone().sub(eye).normalize();
     aimYaw = Math.atan2(-d.x, -d.z);
     aimPitch = Math.asin(d.y);
@@ -612,7 +629,8 @@ async function boot() {
     const { width, height } = viewport();
     cam.aspect = width / Math.max(1, height);
     updateFieldOfView();
-    const density = Math.max(0.25, window.devicePixelRatio || 1);
+    const deviceRatio = Math.max(0.25, window.devicePixelRatio || 1);
+    const density = coarsePointer.matches ? Math.min(1, deviceRatio) : deviceRatio;
     const pixelRatio = Math.min(density * renderScale, maximumEdge / Math.max(1, width, height));
     light.shadows.setResolutionScale(renderScale);
     renderer.setPixelRatio(pixelRatio);
@@ -637,6 +655,7 @@ async function boot() {
     );
   }
   watchScreenDensity();
+  coarsePointer.addEventListener('change', resize);
   const width = () => canvas.clientWidth,
     height = () => canvas.clientHeight;
   function screen(p: T.Vector3) {
@@ -962,7 +981,8 @@ async function boot() {
     } else message(copy.first, 3.9);
     refresh();
   }
-  function animate(m: Turn, source: Animation['source'], from = 0, goal = (m.s * Math.PI) / 2) {
+  function animate(m: Turn, source: Animation['source'], from = 0, goal = m.s * quarterTurn) {
+    lookInertia.stop();
     if (!puzzle.action) {
       puzzle.start(m);
       prepareDust(m);
@@ -979,7 +999,7 @@ async function boot() {
             ? 0.42
             : source === 'cancel'
               ? 0.23
-              : 0.22 + (0.27 * Math.abs(goal - from)) / (Math.PI / 2),
+              : 0.22 + (0.27 * Math.abs(goal - from)) / quarterTurn,
       source
     };
     removeGuide();
@@ -1307,16 +1327,14 @@ async function boot() {
     sound.grip();
     message('', 0);
   }
-  function cameraDrag(dx: number, dy: number) {
-    const sc = clamp(1.7 / height(), 0.0019, 0.0055);
-    aimYaw += dx * sc;
-    aimPitch = clamp(aimPitch + dy * sc, -1.46, 1.46);
+  function rotateCamera(dx: number, dy: number) {
+    aimYaw += dx;
+    aimPitch = clamp(aimPitch + dy, -1.46, 1.46);
     yaw = aimYaw;
     pitch = aimPitch;
-    removeGuide();
-    autoHint = 0.7;
   }
   function cancelDrag() {
+    lookInertia.stop();
     canvasPointers.clear();
     if (drag) {
       if (puzzle.action && !tween) puzzle.cancel();
@@ -1335,6 +1353,7 @@ async function boot() {
       return;
     }
     if (roomAuto || (mode !== 'play' && mode !== 'reference') || (e.button !== 0 && e.button !== 2)) return;
+    lookInertia.begin(e.timeStamp);
     if (tween && mode !== 'reference') {
       if (
         (tween.source !== 'player' && tween.source !== 'cancel' && tween.source !== 'undo') ||
@@ -1403,7 +1422,12 @@ async function boot() {
     if (drag.style === 'look') {
       if (length > 5) drag.hit = null;
       if (dx || dy) {
-        cameraDrag(dx / fingers.size, dy / fingers.size);
+        const scale = clamp(1.7 / height(), 0.0019, 0.0055) / fingers.size;
+        const previousPitch = pitch;
+        rotateCamera(dx * scale, dy * scale);
+        lookInertia.move(e.timeStamp, dx * scale, pitch - previousPitch);
+        removeGuide();
+        autoHint = 0.7;
         canvas.classList.add('drag');
       }
       return;
@@ -1459,7 +1483,7 @@ async function boot() {
     if (allowed && Math.abs(along) >= drag.threshold) drag.snap = sign;
     else if (!allowed || drag.snap !== sign || Math.abs(along) <= drag.threshold * 0.45) drag.snap = 0;
     const travel = clamp(Math.min(width(), height()) * 0.24, 75, 152);
-    manualTarget = allowed ? (clamp(along / travel, -1, 1) * Math.PI) / 2 : 0;
+    manualTarget = allowed ? resistedTurnAngle((along / travel) * quarterTurn) : 0;
   }
   function move(e: PointerEvent) {
     if (mode === 'object') {
@@ -1477,8 +1501,9 @@ async function boot() {
     }
     if (!fingers.has(e.pointerId)) return;
     // Once the preview is closer to the next stop, only a move while held can pull it back.
-    const pastMidpoint = drag?.style === 'turn' && Math.abs(manualTarget) >= Math.PI / 4;
-    if (!abort && !pastMidpoint) updateRoomPointer(e);
+    const pastMidpoint = drag?.style === 'turn' && Math.abs(manualTarget) >= quarterTurn / 2;
+    if (!abort && !pastMidpoint && drag?.style !== 'look') updateRoomPointer(e);
+    if (abort) lookInertia.stop();
     fingers.delete(e.pointerId);
     if (!drag) return;
     if (drag.style === 'look' && fingers.size) {
@@ -1502,10 +1527,12 @@ async function boot() {
       inspectRoomObject(mounted.get(tapped)!);
       return;
     }
-    if (drag.style === 'turn' && puzzle.action) {
+    if (drag.style === 'look' && !abort && !reduceMotion.matches) {
+      lookInertia.release(e.type === 'pointermove' ? performance.now() : e.timeStamp);
+    } else if (drag.style === 'turn' && puzzle.action) {
       const sign = abort ? 0 : drag.snap,
         m = { ...puzzle.action, s: sign || Math.sign(manualTarget) || 1 };
-      animate(m, sign ? 'player' : 'cancel', puzzle.angle, (sign * Math.PI) / 2);
+      animate(m, sign ? 'player' : 'cancel', puzzle.angle, sign * quarterTurn);
       manualTarget = 0;
     } else if (!abort && !lookMode && lessonActive && drag.style !== 'look') {
       message(drag.style === 'blocked' ? copy.lessonWrong : lessonCaption(), Infinity);
@@ -1556,6 +1583,7 @@ async function boot() {
     if (canCompare()) comparisonQueued = !comparisonQueued;
   }
   function switchRoomPose() {
+    lookInertia.stop();
     if (mode === 'reference') {
       cancelDrag();
       mode = referenceFrom;
@@ -1576,6 +1604,7 @@ async function boot() {
   }
   function toolLook() {
     if (mode !== 'play' || chapterLayer !== 'room' || tween || drag) return;
+    lookInertia.stop();
     lookMode = !lookMode;
     removeGuide();
     autoHint = 0;
@@ -1660,7 +1689,7 @@ async function boot() {
       roomWalk.open(item, world.grid.halfExtent, source === 'workshop' || reduceMotion.matches);
     objectView.open(
       item,
-      rooms[roomStage].name.en,
+      rooms[roomStage].name,
       source === 'workshop',
       source !== 'workshop' && item === chapterBoard()
     );
@@ -1796,7 +1825,7 @@ async function boot() {
       nearest = distance;
       tag.style.left = p.x + 'px';
       tag.style.top = p.y + 'px';
-      tag.setAttribute('aria-label', 'Inspect · ' + it.design.name[1]);
+      tag.setAttribute('aria-label', 'Inspect · ' + it.design.name);
       tag.onclick = () => inspectRoomObject(it);
       tag.hidden = false;
     }
@@ -1895,7 +1924,7 @@ async function boot() {
       if ((mode === 'reference' || !tween) && (mode === 'play' || mode === 'reference' || mode === 'restore')) {
         for (const it of mounted.values())
           if (canInspect(it))
-            modalButton('Inspect · ' + it.design.name[1], objectIcon(it.design.id), () => inspectRoomObject(it));
+            modalButton('Inspect · ' + it.design.name, objectIcon(it.design.id), () => inspectRoomObject(it));
       }
       modalButton(copy.settings, 'settings', openSettings);
       modalButton(copy.again, 'reset', () => restart(stage));
@@ -2014,6 +2043,7 @@ async function boot() {
       return;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(e.code)) {
       keys.add(e.code);
+      lookInertia.stop();
       e.preventDefault();
     }
     if (
@@ -2160,6 +2190,10 @@ async function boot() {
           puzzle.show(target);
           feedback(target - old, dt);
         }
+      }
+      if ((mode === 'play' || mode === 'reference') && !drag && !keys.size && !tween) {
+        const turn = lookInertia.advance(dt);
+        if (turn) rotateCamera(turn.x, turn.y);
       }
       if ((mode === 'play' || mode === 'reference') && keys.size && !drag) {
         const h =
@@ -2356,7 +2390,7 @@ async function boot() {
           id: h.id,
           kind: h.kind ?? 'tap',
           rotate: !!h.rotate,
-          point: screen(it.world(h.point(it.pose.value))),
+          point: screen(it.world(it.handlePoint(h))),
           dial: h.dial ? { center: screen(it.world(h.dial.pivot)), detents: h.dial.detents } : undefined,
           targets: h.targets?.(it.pose.value).map((t) => ({ value: t.value, point: screen(it.world(t.point)) }))
         })),

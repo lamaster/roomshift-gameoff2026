@@ -10,7 +10,7 @@ import { ParlourEncounter } from './parlour-encounter';
 import { ObjectPlayback, type DemoGoal } from './object-playback';
 import type { MechanismMove } from './mechanism-sequence';
 import { difference, detent, PlacedObject } from './estate';
-import type { Control, DiagnosticRun, Voice, Words } from './types';
+import type { Control, DiagnosticRun, Voice } from './types';
 
 const el = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi));
@@ -262,20 +262,14 @@ export class ObjectView {
     this.status();
     this.canvas.focus({ preventScroll: true });
   }
-  private text(w: Words) {
-    return w[1];
-  }
   private label(id: string, name: string) {
     el(id).setAttribute('aria-label', name);
   }
   private updateHintButton() {
     const it = this.item;
     if (!it) return;
-    const words: Words =
-      it.design.diagnose && !this.tested
-        ? ['Проверить механизм', 'Test mechanism']
-        : ['Показать ход', 'Show a move'];
-    this.label('installationHint', this.text(words));
+    const words: string = it.design.diagnose && !this.tested ? 'Test mechanism' : 'Show a move';
+    this.label('installationHint', words);
     document
       .getElementById('installationHintIcon')!
       .setAttribute('href', it.design.diagnose && !this.tested ? '#i-test' : '#i-hint');
@@ -317,8 +311,7 @@ export class ObjectView {
       ? new InstrumentView(item, this.canvas, el('objectHandles'), this.sound, independent, {
           project: (p) => this.project(p),
           ray: (x, y) => this.rayAt(x, y),
-          change: (id) => this.changedAction(id),
-          text: (w) => this.text(w)
+          change: (id) => this.changedAction(id)
         })
       : null;
     for (const c of this.instrument ? [] : item.design.controls) {
@@ -380,7 +373,7 @@ export class ObjectView {
             },
             aim: (p) => this.walk.framePoint(p),
             hold: () => this.walk.holdPosition(),
-            text: (w) => this.text(w),
+
             selected: (c) => {
               this.statusTime = 0;
               if (c) {
@@ -430,12 +423,12 @@ export class ObjectView {
     this.statusTime = 0;
     this.updateHintButton();
     el('objectRoom').textContent = room;
-    el('objectName').textContent = it.design.installation ? room : this.text(it.design.name);
-    const back = this.text(independent ? ['К предметам', 'Objects'] : ['В комнату', 'Back to room']);
+    el('objectName').textContent = it.design.installation ? room : it.design.name;
+    const back = independent ? 'Objects' : 'Back to room';
     document.getElementById('objectBackIcon')!.setAttribute('href', '#i-back');
     this.label('objectBack', back);
-    this.label('objectReset', this.text(['Начать этот предмет заново', 'Reset this object']));
-    for (const c of it.design.controls) this.keys.get(c.id)?.setAttribute('aria-label', this.text(c.label));
+    this.label('objectReset', 'Reset this object');
+    for (const c of it.design.controls) this.keys.get(c.id)?.setAttribute('aria-label', c.label);
     this.status();
   }
   close() {
@@ -469,27 +462,25 @@ export class ObjectView {
     if (!it) return;
     this.reported = it.finished;
     const feedback = this.touched && it.design.feedback ? it.design.feedback(it.pose.value) : it.design.goal;
-    const message = this.text(
-      it.staged
-        ? ['Механизм покажет исходный узор и перемешается.', 'Watch the assembled mechanism before it shuffles.']
-        : it.keyTaken
-          ? ['Ключ взят.', 'Key collected.']
-          : it.keyAvailable
-            ? ['Возьмите открывшийся ключ.', 'Take the exposed key.']
-            : this.reported
-              ? it.design.success
-              : it.solved && it.design.working
-                ? it.design.working
-                : this.wheels?.selected
-                  ? ['Выберите свободную ось для этого колеса.', 'Choose an empty spindle for this wheel.']
-                  : feedback
-    );
+    const message = it.staged
+      ? 'Watch the assembled mechanism before it shuffles.'
+      : it.keyTaken
+        ? 'Key collected.'
+        : it.keyAvailable
+          ? 'Take the exposed key.'
+          : this.reported
+            ? it.design.success
+            : it.solved && it.design.working
+              ? it.design.working
+              : this.wheels?.selected
+                ? 'Choose an empty spindle for this wheel.'
+                : feedback;
     if (this.chapter) {
       document.getElementById('objectBackIcon')!.setAttribute('href', '#i-pause');
-      this.label('objectBack', this.text(['Пауза', 'Pause']));
+      this.label('objectBack', 'Pause');
     }
     if (this.statusTime <= 0) el('objectGoal').textContent = message;
-    this.canvas.setAttribute('aria-label', this.text(it.design.name) + '. ' + message);
+    this.canvas.setAttribute('aria-label', it.design.name + '. ' + message);
     el('objectGoal').classList.toggle('solved', this.reported);
     el('objectReset').hidden =
       (this.chapter && it.solved) || it.design.controls.every((c) => it.value(c.id) === c.start);
@@ -503,22 +494,14 @@ export class ObjectView {
             seat = it.design.placement.seats[it.value(c.id)];
           b.setAttribute('aria-disabled', String(it.solved || target < 0));
           b.tabIndex = it.solved ? -1 : 0;
-          const direction =
-            target < 0
-              ? ''
-              : '. ' +
-                this.text(['Сдвинуть в ', 'Slide to ']) +
-                this.text(it.design.placement.seats[target].label);
-          b.setAttribute('aria-label', this.text(c.label) + ' · ' + this.text(seat.label) + direction);
+          const direction = target < 0 ? '' : '. ' + 'Slide to ' + it.design.placement.seats[target].label;
+          b.setAttribute('aria-label', c.label + ' · ' + seat.label + direction);
           continue;
         }
         const held = this.wheels?.selected;
         b.setAttribute('aria-pressed', String(held === c));
         b.tabIndex = held || it.solved ? -1 : 0;
-        b.setAttribute(
-          'aria-label',
-          this.text(c.label) + ' · ' + this.text(it.design.placement.seats[it.value(c.id)].label)
-        );
+        b.setAttribute('aria-label', c.label + ' · ' + it.design.placement.seats[it.value(c.id)].label);
         continue;
       }
       if (it.design.slidingRails) {
@@ -535,9 +518,9 @@ export class ObjectView {
         c.tapStep
           ? String((360 + (Math.round((c.step * it.value(c.id) * 180) / Math.PI) % 360)) % 360) + '°'
           : it.design.controls.length > 1
-            ? this.text(['Положение ', 'Position ']) + position
+            ? 'Position ' + position
             : it.value(c.id) === c.goal
-              ? this.text(['На месте', 'In place'])
+              ? 'In place'
               : String(position)
       );
     }
@@ -697,7 +680,7 @@ export class ObjectView {
       this.pendingDiagnostic = null;
       it.startDiagnostic(pending);
       if (pending.message) {
-        el('objectGoal').textContent = this.text(pending.message);
+        el('objectGoal').textContent = pending.message;
         this.statusTime = pending.duration + 1.2;
       }
       if (this.sound.enabled) {
@@ -729,7 +712,7 @@ export class ObjectView {
     if (part) it.pulse(part);
     this.hintTime = 0;
     this.statusTime = 3.9;
-    el('objectGoal').textContent = this.text(it.design.blocked(c.id, it.pose.value));
+    el('objectGoal').textContent = it.design.blocked(c.id, it.pose.value);
     if (this.sound.enabled) this.sound.note(94, 0, 0.1, 0.07, 'triangle', 65);
     haptic(16);
   }
@@ -1147,7 +1130,7 @@ export class ObjectView {
       if (index !== this.lastStation) {
         this.lastStation = index;
         const next = install.stations[(index + 1) % install.stations.length];
-        this.label('stationNext', 'View · ' + this.text(next.label));
+        this.label('stationNext', 'View · ' + next.label);
       }
       el('stationNext').hidden = install.stations.length < 2 || (!!it.design.pickup && it.solved && !it.keyTaken);
     }

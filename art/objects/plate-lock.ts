@@ -27,10 +27,7 @@ const slots = Array.from({ length: rows * columns }, (_, index) => {
 const byId = new Map(slots.map((slot) => [slot.id, slot]));
 const controls: Control[] = slots.map((slot) => ({
   id: slot.id,
-  label: [
-    'Ручка · ряд ' + (slot.row + 1) + ', столбец ' + (slot.col + 1),
-    'Handle · row ' + (slot.row + 1) + ', column ' + (slot.col + 1)
-  ],
+  label: 'Handle · row ' + (slot.row + 1) + ', column ' + (slot.col + 1),
   point: slot.point,
   min: 0,
   max: 1,
@@ -340,16 +337,10 @@ export const plateLock: HouseObject = {
   room: 'studio',
   revision: 'linked-levers-1',
   latches: true,
-  name: ['Ящик фотопластин', 'Plate drawer'],
-  goal: [
-    'Поставьте все ручки вертикально по белым рискам. Одна ручка поворачивает весь свой ряд и столбец.',
-    'Set all the handles upright between the ivory marks. Each handle turns its whole row and column.'
-  ],
-  success: [
-    'Тяги отпустили ящик. Ключ лежит рядом с фотопластинами.',
-    'The linkages released the drawer. The key is tucked beside the glass plates.'
-  ],
-  working: ['Отходят запорные полосы.', 'The retaining bars slide clear.'],
+  name: 'Plate drawer',
+  goal: 'Set all the handles upright between the ivory marks. Each handle turns its whole row and column.',
+  success: 'The linkages released the drawer. The key is tucked beside the glass plates.',
+  working: 'The retaining bars slide clear.',
   origin: [2.4, -3.593, 3.15],
   yaw: Math.PI,
   eye: [-0.08, 1.9, 2.12],

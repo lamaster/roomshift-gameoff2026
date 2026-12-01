@@ -1,18 +1,12 @@
 import type { Builder } from '../../src/geometry';
-import type { Control, HouseObject, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { Control, HouseObject, ReadControl, XYZ } from '../../src/objects/types';
 import { panel, place, ribbon, solid, type Point2 } from '../era-craft';
 import { alongWall, cabinetTimber as t, corner, joineryPalette, type WallSide } from '../joinery-finish';
 import { drawWardKey } from './ward-key';
 
 const keyLength = 0.6;
 const names = ['mantel', 'cornerPin', 'reed', 'keeper', 'frieze'] as const;
-const labels: Words[] = [
-  ['Перо над камином', 'Mantel feather'],
-  ['Угловой штифт', 'Corner stile'],
-  ['Боковая створка', 'Side shutter'],
-  ['Вставка фриза', 'Cornice keeper'],
-  ['Потайной ящик', 'Frieze drawer']
-];
+const labels: string[] = ['Mantel feather', 'Corner stile', 'Side shutter', 'Cornice keeper', 'Frieze drawer'];
 const limits = [2, 1, 2, 1, 1];
 const final = [0, 1, 1, 1, 1];
 const anchors: XYZ[] = [
@@ -279,14 +273,11 @@ export const marquetryWall: HouseObject = {
   id: 'marquetrywall',
   room: 'joinery',
   revision: 'interlocking-intarsia-1',
-  name: ['Стены краснодеревщика', 'The cabinetmaker’s walls'],
-  goal: [
-    'Освободите вставки в обеих стенах и вытяните потайной ящик.',
-    'Release the inlays in both walls and draw out the secret drawer.'
-  ],
-  success: ['Потайной ящик открыт.', 'The hidden drawer is open.'],
-  working: ['Фриз освобождает бархатный футляр.', 'The frieze releases its velvet key case.'],
-  blocked: () => ['Торец упёрся в поперечную вставку.', 'The end meets another piece of wood.'],
+  name: 'The cabinetmaker’s walls',
+  goal: 'Release the inlays in both walls and draw out the secret drawer.',
+  success: 'The hidden drawer is open.',
+  working: 'The frieze releases its velvet key case.',
+  blocked: () => 'The end meets another piece of wood.',
   origin: [0, 0, 0],
   eye: [-0.98, -1.32, -0.92],
   look: [-3.07, -1.83, -4.014],
@@ -303,7 +294,7 @@ export const marquetryWall: HouseObject = {
     stations: [
       {
         id: 'chimney',
-        label: ['Каминное зеркало', 'Overmantel'],
+        label: 'Overmantel',
         eye: [-0.76, -1.42, -1.34],
         look: [-2.95, -1.83, -4.21],
         fov: 63,
@@ -312,7 +303,7 @@ export const marquetryWall: HouseObject = {
       },
       {
         id: 'frieze',
-        label: ['Угловой фриз', 'Corner frieze'],
+        label: 'Corner frieze',
         eye: [-1.674, -1.174, -1.24],
         look: [-4.33, -1.692, -3.06],
         fov: 58,

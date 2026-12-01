@@ -1,5 +1,5 @@
 import { Curve, CurvePath, LineCurve3, Vector3 } from 'three';
-import type { XYZ, Words } from '../src/objects/types';
+import type { XYZ } from '../src/objects/types';
 
 export type PostPoint = XYZ;
 export type PostRead = (id: string) => number;
@@ -103,7 +103,7 @@ export function postConduit(points: XYZ[], bend: number) {
 
 export interface PostalJoint {
   id: string;
-  name: Words;
+  name: string;
   center: XYZ;
   horizontal: XYZ;
   normal: XYZ;
@@ -121,7 +121,7 @@ export function openings(j: PostalJoint, angle: number): [Port, Port] {
 }
 function joint(
   id: string,
-  name: Words,
+  name: string,
   center: XYZ,
   horizontal: XYZ,
   straight: boolean,
@@ -176,81 +176,32 @@ const eastReturnY = -0.555,
   westReturnY = 0.155,
   farPipeZ = 2.945;
 export const postalJoints = [
-  joint('sendSleeve', ['Муфта над отправителем', 'Despatch riser'], [r, -0.27, r], east, true, 3, 1),
-  joint('sendElbow', ['Отправной отвод', 'Despatch elbow'], [r, 1.41, r], east, false, 2, 2),
-  joint('eastIn', ['Восточный перекидной отвод', 'Despatch changeover'], [r, 1.41, 1.46], east, false, 0, 0, true),
-  joint('eastCrown', ['Верхнее колено у окна', 'Upper window elbow'], [r, highRailY, 1.46], east, false, 0, 2),
-  joint('eastReturn', ['Нижняя муфта у окна', 'Lower window sleeve'], [r, eastReturnY, 0.28], east, true, 1, 0),
-  joint('eastOut', ['Слияние у шлюза', 'Exchange junction'], [r, 1.41, -0.91], east, false, 1, 0, true),
-  joint('headerElbow', ['Колено над шлюзом', 'Transfer elbow'], [r, 2.52, -r], north, false, 0, 2),
-  joint('northStep', ['Ступень магистрали', 'Header elbow'], [northStepX, 2.52, -r], north, false, 1, 3),
-  joint('branchIn', ['Развилка компрессора', 'Compressor junction'], [0.52, 1.22, -r], north, false, 1, 0, true),
-  joint('northCrown', ['Колено над манометром', 'Upper gauge elbow'], [0.52, 2.86, -r], north, false, 0, 2),
-  joint(
-    'northReturn',
-    ['Муфта над манометром', 'Lower gauge sleeve'],
-    [-0.67, northReturnY, -r],
-    north,
-    true,
-    1,
-    0
-  ),
-  joint('branchOut', ['Слияние у западной стены', 'West junction'], [-1.83, 1.22, -r], north, false, 1, 0, true),
-  joint(
-    'westDrop',
-    ['Спуск у двери', 'Door downpipe elbow'],
-    [westX, westReturnY, postDelivery[2]],
-    west,
-    false,
-    0,
-    2
-  ),
-  joint('westSleeve', ['Приёмная муфта', 'Delivery sleeve'], [westX, -1.14, postDelivery[2]], west, true, 0, 1),
-  joint('northClimb', ['Подъём коллектора', 'Manifold riser'], [-3.03, 1.22, -r], north, false, 3, 0),
-  joint('cornerCrown', ['Колено у карниза', 'Cornice feed'], [-3.03, westHeaderY, -r], north, false, 0, 2),
-  joint(
-    'westShuttle',
-    ['Двойное колено', 'Paired return elbow'],
-    [westX, westHeaderY, 0.28],
-    west,
-    false,
-    1,
-    0,
-    true
-  ),
-  joint('corniceUp', ['Верхний ввод петли', 'Loop inlet'], [westX, 4.01, 0.28], west, false, 1, 3),
-  joint('corniceTurn', ['Отвод над перемычкой', 'Overpass head'], [westX, 4.01, -2.14], west, false, 0, 2),
-  joint('galleryHeel', ['Нижнее колено перемычки', 'Overpass foot'], [westX, 1.06, -2.14], west, false, 2, 1),
-  joint('galleryRise', ['Возврат к двойному колену', 'Loop return'], [westX, 1.06, 0.28], west, false, 2, 0),
-  joint('tailHead', ['Дальний спуск', 'Far downpipe head'], [westX, westHeaderY, farPipeZ], west, false, 1, 3),
-  joint(
-    'tailHeel',
-    ['Отвод к приёмнику', 'Delivery return bend'],
-    [westX, westReturnY, farPipeZ],
-    west,
-    false,
-    2,
-    0
-  ),
-  joint('eastFlyover', ['Отвод обратной линии', 'Exchange flyover'], [r, 2.66, -0.91], east, false, 0, 2),
-  joint(
-    'loftElbow',
-    ['Колено чердачной линии', 'Crown return elbow'],
-    [transferX, highRailY, upperRailZ],
-    north,
-    false,
-    1,
-    3
-  ),
-  joint(
-    'heelElbow',
-    ['Пятка обратной магистрали', 'Underpass heel'],
-    [returnX, lowerRailY, -r],
-    north,
-    false,
-    3,
-    1
-  )
+  joint('sendSleeve', 'Despatch riser', [r, -0.27, r], east, true, 3, 1),
+  joint('sendElbow', 'Despatch elbow', [r, 1.41, r], east, false, 2, 2),
+  joint('eastIn', 'Despatch changeover', [r, 1.41, 1.46], east, false, 0, 0, true),
+  joint('eastCrown', 'Upper window elbow', [r, highRailY, 1.46], east, false, 0, 2),
+  joint('eastReturn', 'Lower window sleeve', [r, eastReturnY, 0.28], east, true, 1, 0),
+  joint('eastOut', 'Exchange junction', [r, 1.41, -0.91], east, false, 1, 0, true),
+  joint('headerElbow', 'Transfer elbow', [r, 2.52, -r], north, false, 0, 2),
+  joint('northStep', 'Header elbow', [northStepX, 2.52, -r], north, false, 1, 3),
+  joint('branchIn', 'Compressor junction', [0.52, 1.22, -r], north, false, 1, 0, true),
+  joint('northCrown', 'Upper gauge elbow', [0.52, 2.86, -r], north, false, 0, 2),
+  joint('northReturn', 'Lower gauge sleeve', [-0.67, northReturnY, -r], north, true, 1, 0),
+  joint('branchOut', 'West junction', [-1.83, 1.22, -r], north, false, 1, 0, true),
+  joint('westDrop', 'Door downpipe elbow', [westX, westReturnY, postDelivery[2]], west, false, 0, 2),
+  joint('westSleeve', 'Delivery sleeve', [westX, -1.14, postDelivery[2]], west, true, 0, 1),
+  joint('northClimb', 'Manifold riser', [-3.03, 1.22, -r], north, false, 3, 0),
+  joint('cornerCrown', 'Cornice feed', [-3.03, westHeaderY, -r], north, false, 0, 2),
+  joint('westShuttle', 'Paired return elbow', [westX, westHeaderY, 0.28], west, false, 1, 0, true),
+  joint('corniceUp', 'Loop inlet', [westX, 4.01, 0.28], west, false, 1, 3),
+  joint('corniceTurn', 'Overpass head', [westX, 4.01, -2.14], west, false, 0, 2),
+  joint('galleryHeel', 'Overpass foot', [westX, 1.06, -2.14], west, false, 2, 1),
+  joint('galleryRise', 'Loop return', [westX, 1.06, 0.28], west, false, 2, 0),
+  joint('tailHead', 'Far downpipe head', [westX, westHeaderY, farPipeZ], west, false, 1, 3),
+  joint('tailHeel', 'Delivery return bend', [westX, westReturnY, farPipeZ], west, false, 2, 0),
+  joint('eastFlyover', 'Exchange flyover', [r, 2.66, -0.91], east, false, 0, 2),
+  joint('loftElbow', 'Crown return elbow', [transferX, highRailY, upperRailZ], north, false, 1, 3),
+  joint('heelElbow', 'Underpass heel', [returnX, lowerRailY, -r], north, false, 3, 1)
 ];
 type Socket = [joint: number, direction: Port];
 type Relief = { approach: PipePath; outlet: PipePath; selector: string; backwards: boolean };

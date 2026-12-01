@@ -207,20 +207,11 @@ export const printersForm: HouseObject = {
   revision: 'imposing-chase-1',
   slidingRails: true,
   latches: true,
-  name: ['Наборная форма', 'The printer’s chase'],
-  goal: [
-    'Освободите строку с медным ушком и вытяните её через прорезь справа.',
-    'Clear a passage for the line of type with the copper loop. Draw it through the right-hand opening.'
-  ],
-  success: ['В ложе под строкой лежит ключ.', 'The recess beneath the line holds the key.'],
-  blocked: () => [
-    'Брусок упирается в соседний. Освободите паз.',
-    'Another block is in the way. Clear the groove first.'
-  ],
-  working: [
-    'Строка выдвигается, открывая тайник в станине.',
-    'The line draws out, uncovering the pocket in the bed.'
-  ],
+  name: 'The printer’s chase',
+  goal: 'Clear a passage for the line of type with the copper loop. Draw it through the right-hand opening.',
+  success: 'The recess beneath the line holds the key.',
+  blocked: () => 'Another block is in the way. Clear the groove first.',
+  working: 'The line draws out, uncovering the pocket in the bed.',
   origin: [2.45, -3.449, -1.458],
   yaw: Math.PI - 0.17,
   eye: [0.34, 3.54, 0.99],

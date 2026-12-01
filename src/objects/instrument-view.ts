@@ -1,6 +1,6 @@
 import { playDraught } from '../../art/objects/parlour-foley';
 import * as T from 'three';
-import type { InstrumentHandle, InstrumentMove, Words } from './types';
+import type { InstrumentHandle, InstrumentMove } from './types';
 import type { PlacedObject } from './estate';
 import type { Sound } from '../feedback';
 import { haptic } from '../feedback';
@@ -9,7 +9,6 @@ type Callbacks = {
   project: (p: T.Vector3) => T.Vector2;
   ray: (x: number, y: number) => T.Raycaster;
   change: (id: string) => void;
-  text: (w: Words) => string;
 };
 type Stroke = {
   pointer: number;
@@ -81,11 +80,11 @@ export class InstrumentView {
     if (!this.stroke) this.gaze();
   }
   language() {
-    for (const h of this.handles) this.buttons.get(h.id)!.setAttribute('aria-label', this.ui.text(h.label));
+    for (const h of this.handles) this.buttons.get(h.id)!.setAttribute('aria-label', h.label);
     this.dirty = true;
   }
   private point(h: InstrumentHandle) {
-    return this.ui.project(this.item.world(h.point(this.item.pose.value)));
+    return this.ui.project(this.item.world(this.item.handlePoint(h)));
   }
   private options(h: InstrumentHandle) {
     return (h.targets?.(this.item.pose.value) ?? []).map((t) => ({
@@ -131,7 +130,7 @@ export class InstrumentView {
     return value;
   }
   private dragPlane(h: InstrumentHandle) {
-    const point = this.item.world(h.point(this.item.pose.value));
+    const point = this.item.world(this.item.handlePoint(h));
     const normal = this.item
       .world(h.planeNormal ?? [0, 1, 0])
       .sub(this.item.world([0, 0, 0]))
@@ -253,8 +252,43 @@ export class InstrumentView {
     this.perform(h.kind === 'dial' ? { id: h.id, target: reverse ? -1 : 1 } : { id: h.id });
   }
   private place(h: InstrumentHandle, target: number) {
-    if (!this.perform({ id: h.id, target })) return;
+    if (!this.perform({ id: h.id, target })) return false;
     this.select(h.kind === 'trace' || this.design.retain?.(h.id, this.item.pose.value) ? h : undefined);
+    return true;
+  }
+  private followRail(h: InstrumentHandle, movement: T.Vector3) {
+    const read = this.item.pose.value;
+    while (movement.lengthSq() > 1e-10 && (!h.available || h.available(read))) {
+      const origin = new T.Vector3(...h.point(read));
+      const offset = new T.Vector3(...this.item.handlePoint(h)).sub(origin);
+      // Between junctions only the occupied rail is available, even if the pointer crosses another groove.
+      const heading = offset.lengthSq() > 1e-8 ? offset : movement;
+      let best = heading.length() * 0.2;
+      let edge: { target: number; direction: T.Vector3; length: number } | undefined;
+      for (const t of h.targets?.(read) ?? []) {
+        const direction = new T.Vector3(...t.point).sub(origin);
+        const length = direction.length();
+        const alignment = direction.normalize().dot(heading);
+        if (alignment > best) {
+          best = alignment;
+          edge = { target: t.value, direction, length };
+        }
+      }
+      if (!edge) return;
+      const { target, direction, length } = edge;
+      const along = movement.dot(direction);
+      if (Math.abs(along) < 1e-6) return;
+      const start = offset.dot(direction);
+      const next = start + along;
+      // A small detent makes turning a corner possible without hitting its exact pixel.
+      const reached = along > 0 && next >= length * 0.94;
+      const travel = reached ? length : Math.max(0, next);
+      this.item.previewDrag(h.id, direction.multiplyScalar(travel).toArray(), target);
+      if (travel > 0 && !reached) return;
+      this.item.previewDrag(h.id);
+      if (reached && !this.place(h, target)) return;
+      movement.multiplyScalar(Math.max(0, 1 - (travel - start) / along));
+    }
   }
   down(e: PointerEvent) {
     if (
@@ -305,7 +339,7 @@ export class InstrumentView {
     };
     if (h.kind === 'drop' || (h.kind === 'trace' && h.planeNormal)) {
       s.plane = this.dragPlane(h);
-      s.offset = this.onPlane(p, s.plane)?.sub(this.item.world(h.point(this.item.pose.value)));
+      if (!h.railAnchor) s.offset = this.onPlane(p, s.plane)?.sub(this.item.world(h.point(this.item.pose.value)));
     }
     if (h.kind === 'trace' || h.kind === 'drop') this.select(h);
     e.preventDefault();
@@ -330,9 +364,14 @@ export class InstrumentView {
       return;
     }
     if (s.pointer !== e.pointerId) return;
+    const previous = s.dragged ? s.last : s.origin;
     if (p.distanceTo(s.origin) > 5) s.dragged = true;
     const h = s.handle;
-    if (s.dragged && h.kind === 'trace') {
+    if (s.dragged && h.railAnchor && s.plane) {
+      const from = this.onPlane(previous, s.plane);
+      const to = this.onPlane(p, s.plane);
+      if (from && to) this.followRail(h, this.item.local(to).sub(this.item.local(from)));
+    } else if (s.dragged && h.kind === 'trace') {
       const carried = this.carriedPoint(s, p),
         previous = this.carriedPoint(s, s.last);
       const start = previous ? this.ui.project(previous) : s.last,
@@ -375,8 +414,17 @@ export class InstrumentView {
   up(e: PointerEvent, abort = false) {
     const s = this.stroke;
     if (!s || s.pointer !== e.pointerId) return;
-    if (!abort) this.move(e);
     const h = s.handle;
+    if (!abort && !h.railAnchor) this.move(e);
+    const railTarget = this.item.pose.drag?.railTarget;
+    let landing: number | undefined;
+    if (!abort && h.railAnchor && railTarget !== undefined) {
+      const at = new T.Vector3(...this.item.handlePoint(h));
+      const target = h.targets?.(this.item.pose.value).find((t) => t.value === railTarget);
+      const origin = new T.Vector3(...h.point(this.item.pose.value));
+      if (target && at.distanceToSquared(new T.Vector3(...target.point)) <= at.distanceToSquared(origin))
+        landing = target.value;
+    }
     this.item.previewDrag(h.id);
     this.stroke = undefined;
     if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
@@ -384,7 +432,8 @@ export class InstrumentView {
       this.select();
       return;
     }
-    if (s.dragged && h.kind === 'drop') {
+    if (landing !== undefined) this.place(h, landing);
+    else if (s.dragged && h.kind === 'drop') {
       const p = new T.Vector2(e.clientX, e.clientY);
       const destination = this.dropTarget(h, p, e.pointerType === 'touch' ? 39 : 31, this.carriedPoint(s, p));
       if (destination !== undefined) this.place(h, destination);
@@ -413,7 +462,7 @@ export class InstrumentView {
       this.perform({ id: h.id, target: -1 });
       this.select(h);
     } else if (dir && h.targets) {
-      const at = this.point(h);
+      const at = this.ui.project(this.item.world(h.point(this.item.pose.value)));
       let best = Infinity,
         to: number | undefined;
       for (const t of this.options(h)) {
@@ -473,9 +522,7 @@ export class InstrumentView {
       button.dataset.target = String(t.value);
       button.setAttribute(
         'aria-label',
-        h.targetLabel
-          ? this.ui.text(h.targetLabel(t.value))
-          : this.ui.text(['Поместить сюда', 'Place here']) + ' ' + (t.value + 1)
+        h.targetLabel ? h.targetLabel(t.value) : 'Place here' + ' ' + (t.value + 1)
       );
       button.onfocus = () => this.gaze('square' + t.value);
       button.onblur = () => {
@@ -516,8 +563,7 @@ export class InstrumentView {
         button.tabIndex = -1;
         continue;
       }
-      if (this.dirty && h.labelAt)
-        button.setAttribute('aria-label', this.ui.text(h.labelAt(this.item.pose.value)));
+      if (this.dirty && h.labelAt) button.setAttribute('aria-label', h.labelAt(this.item.pose.value));
       this.mark(button, this.point(h));
       button.setAttribute('aria-disabled', String(this.item.solved));
       button.tabIndex = this.item.solved ? -1 : 0;

@@ -53,26 +53,35 @@ varying vec2 screenUV;
 uniform sampler2D roomColor,fog,adjacentColor,adjacentDepth;uniform vec3 dustColor;
 uniform bool hasAdjacent,fogEnabled;
 ${depthGLSL}
-vec2 airTexel(ivec2 xy,ivec2 size,float z,float k){
-  vec4 texel=texelFetch(fog,clamp(xy,ivec2(0),size-1),0);
+vec4 airTexel(ivec2 xy,ivec2 size){
+  return texelFetch(fog,clamp(xy,ivec2(0),size-1),0);
+}
+vec2 weightedAir(vec4 texel,float z,float k){
   float delta=(nearFar.y*(texel.g+texel.b/255.)-z)/(.13+.042*z);
   float weight=(k+.00001)/(1.+delta*delta);
   return vec2(texel.r+texel.a/255.,1.)*weight;
 }
 void main(){
-  float closest=texture2D(roomDepth,screenUV).r;
-  if(hasAdjacent&&texture2D(adjacentDepth,screenUV).r<closest){gl_FragColor=texture2D(adjacentColor,screenUV);return;}
-  if(!fogEnabled){gl_FragColor=texture2D(roomColor,screenUV);return;}
+  float closest=1.;
+  if(hasAdjacent){
+    closest=texture2D(roomDepth,screenUV).r;
+    if(texture2D(adjacentDepth,screenUV).r<closest){gl_FragColor=texture2D(adjacentColor,screenUV);return;}
+  }
+  vec4 base=texture2D(roomColor,screenUV);
+  if(!fogEnabled){gl_FragColor=base;return;}
   ivec2 size=textureSize(fog,0);
   vec2 samplePos=screenUV*vec2(size)-.5,f=fract(samplePos);
   ivec2 p=ivec2(floor(samplePos));
+  vec4 a=airTexel(p,size),b=airTexel(p+ivec2(1,0),size);
+  vec4 c=airTexel(p+ivec2(0,1),size),d=airTexel(p+ivec2(1),size);
+  if(dot(a.ra+b.ra+c.ra+d.ra,vec2(1.))==0.){gl_FragColor=vec4(base.rgb,1.);return;}
+  if(!hasAdjacent)closest=texture2D(roomDepth,screenUV).r;
   float z=viewDepth(closest);
-  vec2 sum=airTexel(p,size,z,(1.-f.x)*(1.-f.y));
-  sum+=airTexel(p+ivec2(1,0),size,z,f.x*(1.-f.y));
-  sum+=airTexel(p+ivec2(0,1),size,z,(1.-f.x)*f.y);
-  sum+=airTexel(p+ivec2(1),size,z,f.x*f.y);
-  vec3 base=texture2D(roomColor,screenUV).rgb;
-  vec3 color=mix(pow(base,vec3(2.2)),dustColor,sum.x/max(.0000001,sum.y));
+  vec2 sum=weightedAir(a,z,(1.-f.x)*(1.-f.y));
+  sum+=weightedAir(b,z,f.x*(1.-f.y));
+  sum+=weightedAir(c,z,(1.-f.x)*f.y);
+  sum+=weightedAir(d,z,f.x*f.y);
+  vec3 color=mix(pow(base.rgb,vec3(2.2)),dustColor,sum.x/max(.0000001,sum.y));
   gl_FragColor=vec4(pow(max(color,vec3(0.)),vec3(1./2.2)),1.);
 }`;
 
@@ -196,7 +205,8 @@ export class RoomAir {
     }
     this.quad.material = this.resolve;
     r.setRenderTarget(output ?? null);
-    r.render(this.quadScene, this.screen);
+    // The full-screen resolve samples the room's depth. Its output needs only color.
+    r.render(this.quadScene, this.screen, false);
     if (output) {
       r.setRenderTarget(null);
       return { color: output.texture, depth: this.room.depthTexture };

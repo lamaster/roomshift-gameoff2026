@@ -8,7 +8,7 @@ import {
   Vector3
 } from 'three';
 import type { Builder } from '../../src/geometry';
-import type { Control, Craft, DiagnosticRun, HouseObject, Pose, Words, XYZ } from '../../src/objects/types';
+import type { Control, Craft, DiagnosticRun, HouseObject, Pose, XYZ } from '../../src/objects/types';
 import { finish, place, solid, tau } from '../era-craft';
 import {
   capsuleVisible,
@@ -893,12 +893,9 @@ const controls: Control[] = postalJoints.map((j) => ({
   tapStep: 1,
   voice: 'metal'
 }));
-const incompletePressure: Words = [
-  'Давление падает. Соедините магистраль с западным приёмником.',
-  'Pressure is falling. Connect the line to the west receiver.'
-];
-const sealedPressure: Words = ['Давление в норме.', 'The line is pressurised.'];
-function pressureReport(read: PostRead): Words {
+const incompletePressure: string = 'Pressure is falling. Connect the line to the west receiver.';
+const sealedPressure: string = 'The line is pressurised.';
+function pressureReport(read: PostRead): string {
   return dispatchConnected(read) ? sealedPressure : incompletePressure;
 }
 
@@ -917,12 +914,7 @@ export function pressureTest(read: PostRead): DiagnosticRun {
   const vent = trace.complete ? 0 : ventDuration;
   return {
     duration: arrival + vent,
-    message: trace.complete
-      ? sealedPressure
-      : [
-          'Испытание давлением. Проследите за воздухом до места утечки.',
-          'Pressure test. Follow the air to the leak.'
-        ],
+    message: trace.complete ? sealedPressure : 'Pressure test. Follow the air to the leak.',
     sample(elapsed) {
       const t = Math.max(0, Math.min(1, (elapsed - airChargeTime) / travelTime));
       const distance = t === 1 ? trace.distance : senderDistance + length * t;
@@ -1350,7 +1342,7 @@ function animate(p: Pose) {
 const stations: NonNullable<HouseObject['installation']>['stations'] = [
   {
     id: 'east',
-    label: ['Отправление', 'Despatch'],
+    label: 'Despatch',
     eye: [-1.1, -0.55, 2.58],
     look: [3.35, 0.02, 2.64],
     fov: 66,
@@ -1359,7 +1351,7 @@ const stations: NonNullable<HouseObject['installation']>['stations'] = [
   },
   {
     id: 'window',
-    label: ['Оконный обвод', 'Window bypass'],
+    label: 'Window bypass',
     eye: [-1.72, 0.55, 0.22],
     look: [3.35, 1.34, 0.24],
     fov: 66,
@@ -1368,7 +1360,7 @@ const stations: NonNullable<HouseObject['installation']>['stations'] = [
   },
   {
     id: 'north',
-    label: ['Шлюз', 'Glass transfer'],
+    label: 'Glass transfer',
     eye: [1.64, -0.18, 2.12],
     look: [1.94, 1.07, -3.35],
     fov: 67,
@@ -1377,7 +1369,7 @@ const stations: NonNullable<HouseObject['installation']>['stations'] = [
   },
   {
     id: 'gallery',
-    label: ['Над компрессором', 'Compressor gallery'],
+    label: 'Compressor gallery',
     eye: [-1.11, 0.15, 2.05],
     look: [-1.36, 1.4, -3.35],
     fov: 70,
@@ -1386,7 +1378,7 @@ const stations: NonNullable<HouseObject['installation']>['stations'] = [
   },
   {
     id: 'bridge',
-    label: ['Обратная магистраль', 'Return main'],
+    label: 'Return main',
     eye: [0.52, 1.45, -1.04],
     look: [-4.08, 2.6, -0.89],
     fov: 67,
@@ -1395,7 +1387,7 @@ const stations: NonNullable<HouseObject['installation']>['stations'] = [
   },
   {
     id: 'west',
-    label: ['Приём писем', 'Receiving bay'],
+    label: 'Receiving bay',
     eye: [0.68, -0.01, 0.61],
     look: [-4.22, 0.12, 0.69],
     fov: 67,
@@ -1407,16 +1399,10 @@ export const postDispatch: HouseObject = {
   id: 'dispatch',
   revision: 'wall-post-v4',
   room: 'post',
-  name: ['Пневмопочта', 'Pneumatic post'],
-  goal: [
-    'Поверните латунные трубы и проложите путь от отправителя к западной двери.',
-    'Turn the brass pipes to connect the despatch tube to the west door.'
-  ],
-  success: [
-    'Капсула раскрылась. Заберите ключ из каретки.',
-    'The capsule has opened. Take the key from the carriage.'
-  ],
-  working: ['Капсула идёт по магистрали.', 'The capsule is travelling through the main.'],
+  name: 'Pneumatic post',
+  goal: 'Turn the brass pipes to connect the despatch tube to the west door.',
+  success: 'The capsule has opened. Take the key from the carriage.',
+  working: 'The capsule is travelling through the main.',
   origin: [0, 0, 0],
   eye: stations[0].eye,
   look: stations[0].look,

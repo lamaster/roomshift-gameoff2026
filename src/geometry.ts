@@ -284,6 +284,8 @@ function clip(poly: Vertex[], ax: number, bound: number, sign: number) {
   return out;
 }
 type Bucket = {
+  vertices: WeakMap<Vertex, number>;
+  indices: number[];
   p: number[];
   n: number[];
   uv: number[];
@@ -394,8 +396,17 @@ export function bake(api: Builder, shader: T.ShaderMaterial, grid: RoomGrid = gr
       ny = uz * vx - ux * vz,
       nz = ux * vy - uy * vx;
     if (nx * nx + ny * ny + nz * nz < 1e-22) return false;
-    if (twoSided) bin.twoSidedFaces.push(bin.p.length / 9);
+    if (twoSided) bin.twoSidedFaces.push(bin.indices.length / 3);
     for (const s of [a, b, c]) {
+      // Share the original vertex, including its normals, UVs and material. Cut faces keep their own vertices.
+      const previous = bin.vertices.get(s);
+      if (previous !== undefined) {
+        bin.indices.push(previous);
+        continue;
+      }
+      const index = bin.p.length / 3;
+      bin.vertices.set(s, index);
+      bin.indices.push(index);
       bin.p.push(s[0], s[1], s[2]);
       bin.n.push(s[3], s[4], s[5]);
       bin.uv.push(s[6], s[7]);
@@ -463,7 +474,18 @@ export function bake(api: Builder, shader: T.ShaderMaterial, grid: RoomGrid = gr
       const key = kind + '_' + i;
       let bin = bins.get(key);
       if (!bin) {
-        bin = { p: [], n: [], uv: [], color: [], fx: [], twoSidedFaces: [], kind, i };
+        bin = {
+          vertices: new WeakMap(),
+          indices: [],
+          p: [],
+          n: [],
+          uv: [],
+          color: [],
+          fx: [],
+          twoSidedFaces: [],
+          kind,
+          i
+        };
         bins.set(key, bin);
       }
       let axis = cutAxis;
@@ -634,12 +656,13 @@ export function bake(api: Builder, shader: T.ShaderMaterial, grid: RoomGrid = gr
     geo.setAttribute('uv', new T.Float32BufferAttribute(bin.uv, 2));
     geo.setAttribute('tint', new T.Float32BufferAttribute(bin.color, 3));
     geo.setAttribute('response', new T.Float32BufferAttribute(bin.fx, 4));
+    geo.setIndex(bin.indices);
     geo.computeBoundingSphere();
     const mesh = new T.Mesh(geo, shader);
     mesh.userData.cell = bin.i;
     mesh.userData.role = bin.kind;
     if (bin.twoSidedFaces.length) {
-      const sides = new Uint8Array(bin.p.length / 9);
+      const sides = new Uint8Array(bin.indices.length / 3);
       for (const face of bin.twoSidedFaces) sides[face] = 1;
       mesh.userData.twoSidedFaces = sides;
     }

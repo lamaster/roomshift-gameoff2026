@@ -567,9 +567,9 @@ function wing(a: Builder, index: number, sign: number) {
 export const kaleidoscope: HouseObject = {
   id: 'kaleidoscope',
   room: 'observatory',
-  name: ['Калейдоскоп', 'Kaleidoscope'],
-  goal: ['Поверните оправу и соберите звезду из шести лучей.', 'Turn the brass rim to form a six-pointed star.'],
-  success: ['Шесть лучей сложились в звезду.', 'The six rays form a star.'],
+  name: 'Kaleidoscope',
+  goal: 'Turn the brass rim to form a six-pointed star.',
+  success: 'The six rays form a star.',
   origin: [2.68, -2.52, 0.1],
   yaw: -1.38,
   look: [0, 0.44, 0.055],
@@ -580,7 +580,7 @@ export const kaleidoscope: HouseObject = {
   controls: [
     {
       id: 'collar',
-      label: ['Латунная оправа', 'Brass rim'],
+      label: 'Brass rim',
       min: 0,
       max: 5,
       start: 0,

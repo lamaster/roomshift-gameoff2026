@@ -365,12 +365,9 @@ function dial(kit: Craft) {
 export const radial: HouseObject = {
   id: 'radial',
   room: 'tower',
-  name: ['Часы звонаря', 'The bellringer’s clock'],
-  goal: [
-    'Поверните обод, чтобы число 12 встало под красной меткой.',
-    'Turn the rim until 12 sits beneath the red mark.'
-  ],
-  success: ['Обод встал на место. Секундная стрелка пошла.', 'The rim has seated. The second hand is ticking.'],
+  name: 'The bellringer’s clock',
+  goal: 'Turn the rim until 12 sits beneath the red mark.',
+  success: 'The rim has seated. The second hand is ticking.',
   origin: [2.6, -2.48, -3.07],
   yaw: -0.29,
   eye: [-0.32, 0.2, 2.65],
@@ -380,7 +377,7 @@ export const radial: HouseObject = {
   controls: [
     {
       id: 'rim',
-      label: ['Обод с цифрами', 'Numbered rim'],
+      label: 'Numbered rim',
       point: [0.64, 0.37, 0.135],
       pivot: center,
       axis: clockAxis,

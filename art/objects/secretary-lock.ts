@@ -1,8 +1,8 @@
-import type { ReadControl, Words } from '../../src/objects/types';
+import type { ReadControl } from '../../src/objects/types';
 
 export interface LockRail {
   id: string;
-  label: Words;
+  label: string;
   horizontal: boolean;
   track: number;
   length: number;
@@ -17,7 +17,7 @@ export const lockRows = 5;
 export const lockRails: LockRail[] = [
   {
     id: 'bolt',
-    label: ['Латунный засов', 'Brass bolt'],
+    label: 'Brass bolt',
     horizontal: true,
     track: 1,
     length: 2,
@@ -28,7 +28,7 @@ export const lockRails: LockRail[] = [
   },
   {
     id: 'crossbar',
-    label: ['Длинная поперечная планка', 'Long crosspiece'],
+    label: 'Long crosspiece',
     horizontal: true,
     track: 2,
     length: 3,
@@ -39,7 +39,7 @@ export const lockRails: LockRail[] = [
   },
   {
     id: 'leftStile',
-    label: ['Левая стойка', 'Left upright'],
+    label: 'Left upright',
     horizontal: false,
     track: 2,
     length: 2,
@@ -50,7 +50,7 @@ export const lockRails: LockRail[] = [
   },
   {
     id: 'rightStile',
-    label: ['Правая стойка', 'Right upright'],
+    label: 'Right upright',
     horizontal: false,
     track: 5,
     length: 2,
@@ -61,7 +61,7 @@ export const lockRails: LockRail[] = [
   },
   {
     id: 'middleStile',
-    label: ['Средняя стойка', 'Middle upright'],
+    label: 'Middle upright',
     horizontal: false,
     track: 3,
     length: 2,
@@ -72,7 +72,7 @@ export const lockRails: LockRail[] = [
   },
   {
     id: 'footrail',
-    label: ['Нижняя поперечная планка', 'Lower crosspiece'],
+    label: 'Lower crosspiece',
     horizontal: true,
     track: 0,
     length: 2,

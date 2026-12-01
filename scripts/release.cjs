@@ -2,6 +2,13 @@ const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const {
+  checkLook,
+  checkMaze,
+  checkResolution,
+  checkMobileGestures,
+  chromiumInput
+} = require('../tests/mobile-input.cjs');
 
 const url = pathToFileURL(resolve('dist/index.html'));
 url.search = 'inspect';
@@ -14,7 +21,7 @@ async function transferCaptureOnMove(page) {
   });
 }
 
-async function checkStudyDrags(page) {
+async function checkStudyDrags(page, hasTouch) {
   const session = await page.context().newCDPSession(page);
   const mouse = (type, { x, y }) =>
     session.send('Input.dispatchMouseEvent', {
@@ -24,7 +31,13 @@ async function checkStudyDrags(page) {
       button: type === 'mouseMoved' ? 'none' : 'left',
       buttons: type === 'mouseReleased' ? 0 : 1
     });
-  for (const [index, travel] of [1, 1.35].entries()) {
+  const touch = (type, point) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: point ? [{ x: point.x, y: point.y, id: 1 }] : []
+    });
+  const quarterTurn = Math.PI / 2;
+  for (const index of [0, 1]) {
     await page.waitForFunction(() => window.roomInspect().guide && !document.querySelector('#guide').hidden);
     const guide = await page.evaluate(() => window.roomInspect().guide);
     const size = page.viewportSize();
@@ -33,14 +46,48 @@ async function checkStudyDrags(page) {
       x: guide.x + guide.dx * span * fraction,
       y: guide.y + guide.dy * span * fraction
     });
-    await mouse('mousePressed', guide);
-    await mouse('mouseMoved', at(0.8));
+    const useTouch = hasTouch && index === 0;
+    const move = (p) => (useTouch ? touch('touchMove', p) : mouse('mouseMoved', p));
+    const angleAt = async (fraction) => {
+      await move(at(fraction));
+      return page.evaluate(async (sign) => {
+        let last = 0;
+        for (let frame = 0; frame < 90; frame++) {
+          await new Promise(requestAnimationFrame);
+          const angle = window.roomInspect().angle * sign;
+          if (frame >= 3 && Math.abs(angle - last) < 0.00003) return angle;
+          last = angle;
+        }
+        throw Error('Held layer did not settle');
+      }, guide.turn.s);
+    };
+    if (useTouch) await touch('touchStart', guide);
+    else await mouse('mousePressed', guide);
+    await move(at(0.8));
     if (index === 0) await transferCaptureOnMove(page);
-    await mouse('mouseMoved', at(travel));
-    await page.waitForFunction(() => Math.abs(window.roomInspect().angle) > Math.PI / 2 - 0.01);
-    assert(Math.abs(await page.evaluate(() => window.roomInspect().angle)) <= Math.PI / 2 + 0.001);
-    // A final up sample may differ from the last movement that positioned the layer.
-    await mouse('mouseReleased', index === 0 ? at(travel) : guide);
+    const aligned = await angleAt(1);
+    const near = await angleAt(1.15);
+    const far = await angleAt(1.3);
+    assert(Math.abs(aligned - quarterTurn) < 0.025, 'Layer should align at normal travel');
+    assert(near > quarterTurn + 0.02 && far > near, 'Held layer should move past the stop');
+    assert(far - near < near - aligned, 'Equal pointer steps should turn the layer progressively less');
+    assert(
+      Math.abs((await angleAt(0.75)) - 0.75 * quarterTurn) < 0.025,
+      'Pulling back should unwind the overshoot'
+    );
+    const extended = await angleAt(2);
+    assert(
+      extended > far && extended <= 1.05 * quarterTurn,
+      'Long swipes should approach the original 4.5° of play: ' + JSON.stringify({ aligned, near, far, extended })
+    );
+    if (useTouch) await touch('touchEnd');
+    else if (index === 0) {
+      await angleAt(1);
+      await mouse('mouseReleased', at(1));
+    } else {
+      // A final up sample may differ from the last movement that positioned the layer.
+      await mouse('mouseReleased', guide);
+    }
     await page.waitForFunction(() => !window.roomInspect().turn);
     const state = await page.evaluate(() => window.roomInspect());
     assert.equal(state.moves, index + 1, 'Aligned room layer returned on release');
@@ -83,16 +130,19 @@ async function checkStudyDrags(page) {
 }
 
 async function check(browser, scenario) {
+  const hasTouch = scenario === 'default';
   const context = await browser.newContext({
     offline: true,
     viewport: { width: 640, height: 390 },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: hasTouch ? 3 : 2,
+    hasTouch,
     reducedMotion: 'reduce'
   });
   try {
     await context.addInitScript((scenario) => {
       localStorage.setItem('vesper-room-v1-preferences', JSON.stringify({ sound: false }));
-      localStorage.setItem('vesper-room-v1-render-scale', '.5');
+      localStorage.setItem('vesper-room-v1-render-scale', '0.5');
+      localStorage.setItem('vesper-room-v1-restored-room-nursery', 'true');
       // A completed theatre unlocks the Harlequin in the workshop.
       localStorage.setItem('vesper-room-v1-restored-room-theatre', 'true');
       if (scenario === 'missing' || scenario === 'unsupported') {
@@ -149,12 +199,25 @@ async function check(browser, scenario) {
     assert.equal(await page.evaluate(() => document.body.dataset.renderer), expected);
     const excluded = '#autoAssemble, #autoLose, #help, button[aria-label="Controls"]';
     assert.equal(await page.locator(excluded).count(), 0);
+    if (hasTouch) {
+      const input = await context.newCDPSession(page);
+      await checkMobileGestures(page, chromiumInput(input, 1));
+      await input.detach();
+    }
     await page.locator('#settings').click();
     await page.waitForFunction(() => window.roomInspect().drawCalls > 0);
+    if (scenario === 'default' || scenario === 'missing') await checkResolution(page, hasTouch);
     await page.keyboard.press('Escape');
     if (scenario === 'default' || scenario === 'missing') {
       await page.locator('[data-room="study"]').click();
-      await checkStudyDrags(page);
+      await page.waitForFunction(
+        () => window.roomInspect().mode === 'play' && !document.querySelector('#assembled').hidden
+      );
+      const input = await context.newCDPSession(page);
+      await checkLook(page, chromiumInput(input, hasTouch ? 2 : 0, true));
+      await page.reload();
+      await page.locator('[data-room="study"]').click();
+      await checkStudyDrags(page, hasTouch);
       await page.locator('#objectBack').click();
       assert.equal(await page.locator(excluded).count(), 0);
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -174,6 +237,11 @@ async function check(browser, scenario) {
       assert((await page.locator('#objectHandles [data-control]').count()) > 0);
       assert.equal(await page.locator(excluded).count(), 0);
       assert.equal(await page.evaluate(() => window.roomInspect().renderer), expected);
+      const maze = new URL(url);
+      maze.hash = 'workshop/dollhouse';
+      await page.goto(maze.href);
+      await checkMaze(page, chromiumInput(input, hasTouch ? 1 : 0));
+      await input.detach();
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);

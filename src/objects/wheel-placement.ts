@@ -1,6 +1,6 @@
 import { Vector2, Vector3, type Raycaster } from 'three';
 import type { PlacedObject } from './estate';
-import type { Control, Words } from './types';
+import type { Control } from './types';
 
 type Actions = {
   pick: (x: number, y: number, pad: number) => Control | null;
@@ -13,7 +13,6 @@ type Actions = {
   selected: (c: Control | null) => void;
   changed: (c: Control) => void;
   blocked: (c: Control) => void;
-  text: (words: Words) => string;
 };
 type Hand = {
   pointer: number;
@@ -102,7 +101,7 @@ export class WheelPlacementView {
     this.buttons.forEach((b, i) => {
       b.hidden = !this.targetable[i];
       b.tabIndex = this.targetable[i] ? 0 : -1;
-      b.setAttribute('aria-label', this.actions.text(this.item.design.placement!.seats[i].label));
+      b.setAttribute('aria-label', this.item.design.placement!.seats[i].label);
     });
     this.actions.selected(c);
   }

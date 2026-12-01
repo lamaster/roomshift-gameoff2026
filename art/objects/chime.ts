@@ -236,9 +236,9 @@ function pulse(t: number, start: number, peak: number, end: number) {
 export const chime: HouseObject = {
   id: 'chime',
   room: 'salon',
-  name: ['Салонные колокольчики', 'Parlour Bells'],
-  goal: ['Подвиньте красный молоточек под пустой колокол.', 'Slide the red hammer underneath the empty bell.'],
-  success: ['Оба колокольчика прозвенели.', 'The two bells rang together.'],
+  name: 'Parlour Bells',
+  goal: 'Slide the red hammer underneath the empty bell.',
+  success: 'The two bells rang together.',
   origin: [2.17, -2.54, 3.548],
   yaw: pi,
   eye: [0.26, 0.638, 1.96],
@@ -248,7 +248,7 @@ export const chime: HouseObject = {
   controls: [
     {
       id: 'hammer',
-      label: ['Молоточек', 'Bell hammer'],
+      label: 'Bell hammer',
       point: [rightStart, 0.139, 0.437],
       axis: [1, 0, 0],
       step: slide / 2,

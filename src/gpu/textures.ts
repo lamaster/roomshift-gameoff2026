@@ -169,7 +169,8 @@ export class GameTextures {
       return entry;
     };
     const depthTexture = target.depthTexture;
-    const surface: Surface = { format: 'rgba8unorm', color: attachment('rgba8unorm', target.texture) };
+    const format = target.texture.format === T.RedFormat ? 'r8unorm' : 'rgba8unorm';
+    const surface: Surface = { format, color: attachment(format, target.texture) };
     if (target.depthBuffer)
       surface.depth = attachment('depth32float', depthTexture ?? new T.DepthTexture(target.width, target.height));
     this.surfaces.set(target, surface);

@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, PlaneGeometry } from 'three';
 import type { Builder } from '../../src/geometry';
-import type { Control, Craft, HouseObject, Pose, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { Control, Craft, HouseObject, Pose, ReadControl, XYZ } from '../../src/objects/types';
 import { buildPortraitMoulding, paintVesperPortrait } from '../backwall';
 import { chapterKeyLength, drawWardKey } from './ward-key';
 import { keyContact, keyHooks } from './key-stand';
@@ -25,26 +25,26 @@ const keyCentre: XYZ = [
 const keyAngle = -0.17;
 const catchPivot: XYZ = [0.674, 0.071, -0.188];
 const startingSeats = [0, 2, 3, 6, 1, 5, 7, 8];
-const tileNames: Words[] = [
-  ['Драпировка', 'Drapery'],
-  ['Волосы', 'Hair'],
-  ['Дуга астролябии', 'Astrolabe arc'],
-  ['Левое плечо', 'Left shoulder'],
-  ['Лицо', 'Face'],
-  ['Воротник', 'Collar'],
-  ['Рукав', 'Sleeve'],
-  ['Цепочка часов', 'Watch chain']
+const tileNames: string[] = [
+  'Drapery',
+  'Hair',
+  'Astrolabe arc',
+  'Left shoulder',
+  'Face',
+  'Collar',
+  'Sleeve',
+  'Watch chain'
 ];
-const seatNames: Words[] = [
-  ['Сверху слева', 'Top left'],
-  ['Сверху', 'Top centre'],
-  ['Сверху справа', 'Top right'],
-  ['Слева', 'Middle left'],
-  ['В центре', 'Centre'],
-  ['Справа', 'Middle right'],
-  ['Снизу слева', 'Bottom left'],
-  ['Снизу', 'Bottom centre'],
-  ['Снизу справа', 'Bottom right']
+const seatNames: string[] = [
+  'Top left',
+  'Top centre',
+  'Top right',
+  'Middle left',
+  'Centre',
+  'Middle right',
+  'Bottom left',
+  'Bottom centre',
+  'Bottom right'
 ];
 const seats = seatNames.map((label, slot) => ({
   point: [((slot % 3) - 1) * tileWidth, (1 - Math.floor(slot / 3)) * tileHeight, canvasDepth] as XYZ,
@@ -412,13 +412,10 @@ export const slidingPortrait: HouseObject = {
   id: 'portrait',
   room: 'study',
   revision: 'mantel-portrait-1',
-  name: ['Портрет Веспера', 'Vesper’s portrait'],
-  goal: [
-    'Сдвигайте фрагменты в свободное место, чтобы восстановить портрет.',
-    'Slide the pieces into the empty space to restore the portrait.'
-  ],
-  working: ['Рама открывается.', 'The frame swings open.'],
-  success: ['В тайнике за картиной лежит ключ.', 'The key is in the recess behind the painting.'],
+  name: 'Vesper’s portrait',
+  goal: 'Slide the pieces into the empty space to restore the portrait.',
+  working: 'The frame swings open.',
+  success: 'The key is in the recess behind the painting.',
   origin: [0.14, 0.22, -3.285],
   eye: [0.175, 0.07, 3.3],
   look: [0.09, 0.035, -0.03],
@@ -441,10 +438,7 @@ export const slidingPortrait: HouseObject = {
   validValues,
   canSet: (_id, from, to, read) => neighbours[from].includes(to) && tiles.every((tile) => read(tile.id) !== to),
   hint: nextSlide,
-  blocked: () => [
-    'Только соседняя плитка может занять пустое место.',
-    'Only a neighbouring tile can slide into the gap.'
-  ],
+  blocked: () => 'Only a neighbouring tile can slide into the gap.',
   build,
   pose: animate
 };

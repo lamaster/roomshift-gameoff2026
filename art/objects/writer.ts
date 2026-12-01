@@ -258,12 +258,9 @@ function ease(x: number) {
 export const writer: HouseObject = {
   id: 'writer',
   room: 'printshop',
-  name: ['Печатная открытка', 'Butterfly Postcard'],
-  goal: [
-    'Сдвиньте правое крыло к левому, чтобы напечатать бабочку.',
-    'Slide the right wing against the left to print the butterfly.'
-  ],
-  success: ['На открытке отпечаталась бабочка.', 'The butterfly is printed on the postcard.'],
+  name: 'Butterfly Postcard',
+  goal: 'Slide the right wing against the left to print the butterfly.',
+  success: 'The butterfly is printed on the postcard.',
   origin: [1.17, -3.442, -1.46],
   yaw: -Math.PI / 2 - 0.17,
   eye: [-0.23, 1.48, 1.22],
@@ -273,7 +270,7 @@ export const writer: HouseObject = {
   controls: [
     {
       id: 'wing',
-      label: ['Правое крыло', 'Right wing'],
+      label: 'Right wing',
       point: [half * 0.5 + wingGap, 0.14, 0.363],
       axis: [1, 0, 0],
       step: wingGap / 2,

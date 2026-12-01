@@ -4,7 +4,16 @@ import type { RoomGrid } from '../grid';
 import type { RoomKey } from '../campaign';
 import { houseObjects } from './catalog';
 import { mechanismOpening, type MechanismMove } from './mechanism-sequence';
-import type { Control, Craft, DiagnosticRun, HouseObject, InstrumentMove, Pose, XYZ } from './types';
+import type {
+  Control,
+  Craft,
+  DiagnosticRun,
+  HouseObject,
+  InstrumentHandle,
+  InstrumentMove,
+  Pose,
+  XYZ
+} from './types';
 
 const v = (p: XYZ) => new T.Vector3(...p);
 const limit = (x: number, a: number, b: number) => Math.max(a, Math.min(x, b));
@@ -484,8 +493,8 @@ export class PlacedObject {
     this.apply();
     return true;
   }
-  previewDrag(id: string, delta?: XYZ) {
-    this.pose.drag = delta ? { id, delta } : undefined;
+  previewDrag(id: string, delta?: XYZ, railTarget?: number) {
+    this.pose.drag = delta ? { id, delta, railTarget } : undefined;
     this.apply();
   }
   movePart(move: MechanismMove) {
@@ -679,6 +688,10 @@ export class PlacedObject {
   }
   local(worldPoint: T.Vector3) {
     return this.host.group.worldToLocal(worldPoint.clone()).applyMatrix4(this.inverse);
+  }
+  handlePoint(h: InstrumentHandle): XYZ {
+    const part = h.railAnchor && this.parts.get(h.part ?? h.id);
+    return part ? v(h.railAnchor).applyMatrix4(part.transform).toArray() : h.point(this.pose.value);
   }
   world(point: XYZ, cell = this.host) {
     cell.group.updateWorldMatrix(true, false);

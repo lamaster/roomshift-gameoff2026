@@ -406,20 +406,11 @@ export const gardenTransfer: HouseObject = {
   revision: 'garden-rail-carts-1',
   slidingRails: true,
   latches: true,
-  name: ['Садовые тележки', 'Potting trolleys'],
-  goal: [
-    'Сдвигайте тележки вдоль полозьев. Освободите путь для ключа к лотку справа.',
-    'Slide each trolley along its rails. Clear a path for the key to the brass dock on the right.'
-  ],
-  success: ['Ключ можно взять из лотка.', 'Take the key from the dock.'],
-  working: [
-    'Тележка заезжает в лоток, и защёлка открывается.',
-    'The trolley rolls into the dock and the cover unlatches.'
-  ],
-  blocked: () => [
-    'Тележка упёрлась. Сначала освободите соседнюю клетку.',
-    'The trolley is blocked. Clear the space beside it first.'
-  ],
+  name: 'Potting trolleys',
+  goal: 'Slide each trolley along its rails. Clear a path for the key to the brass dock on the right.',
+  success: 'Take the key from the dock.',
+  working: 'The trolley rolls into the dock and the cover unlatches.',
+  blocked: () => 'The trolley is blocked. Clear the space beside it first.',
   origin: [1.978, -4.795, 1.512],
   yaw: -Math.PI / 2,
   eye: [0.23, 5.33, 1.66],

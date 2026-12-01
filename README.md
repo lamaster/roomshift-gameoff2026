@@ -1,37 +1,19 @@
 # Room Shift
 
-Восемь комнат викторианского дома. Сначала игрок собирает комнату поворотами слоёв, затем решает встроенную головоломку, получает ключ и открывает следующую дверь.
+Room Shift is a browser puzzle game made for **Game Off 2026**. Explore eight rooms of a Victorian house. In each room, rotate the layers to piece the interior back together, then solve its mechanical puzzle to claim the key and open the next door.
 
-## Локальный запуск
+The release runs offline from a single `dist/index.html` file. It uses WebGPU when available and falls back to WebGL2. The development build also includes automatic room assembly and Harlequin match demonstrations.
 
-Для разработки нужны Node.js 22 или новее и npm. Выполните команды в корне проекта.
+## Build and test
 
-```sh
-npm ci
-npm run dev
-```
+| Command                 | Purpose                                                         |
+| ----------------------- | --------------------------------------------------------------- |
+| `npm run dev`           | Start the development server and rebuild the game on page load. |
+| `npm run check`         | Check TypeScript types and run ESLint.                          |
+| `npm run format`        | Format source files and configuration with Prettier.            |
+| `npm run format:check`  | Check formatting.                                               |
+| `npm run build`         | Build the standalone game in `dist/index.html`.                 |
+| `npm run test:release`  | Test release controls and renderer selection in Chromium.       |
+| `npm run test:campaign` | Play through all eight rooms in the debug build.                |
 
-Откройте адрес, напечатанный в терминале. Обычно это `http://127.0.0.1:4173/`. После правки обновите страницу. Сервер пересоберёт TypeScript, стили и изображения при загрузке. После `npm run build` игру также можно открыть прямо из `dist/index.html`.
-
-Релиз сначала пробует WebGPU, затем WebGL2. Оба рендерера работают офлайн. Кнопки автоматической сборки и демонстрации партии с Арлекином доступны в режиме разработки.
-
-## Проверить и собрать
-
-| Команда                           | Результат                                                             |
-| --------------------------------- | --------------------------------------------------------------------- |
-| `npm run check`                   | Проверка типов и ESLint для игрового кода                             |
-| `npm run format`                  | Форматирование исходников и конфигурации через Prettier               |
-| `npm run format:check`            | Проверка форматирования                                               |
-| `npm run build`                   | Самодостаточная игра в `dist/index.html`                              |
-| `npx playwright install chromium` | Chromium для прогона кампании                                         |
-| `npm run test:release`            | Проверка релизного интерфейса и выбора рендерера в браузере           |
-| `npm run test:campaign`           | Прохождение восьми комнат в отладочной сборке `dist/debug/index.html` |
-| `npm run pack:itch`               | Пересборка и готовый архив `release/Room-Shift-itch.zip`              |
-
-Для уже установленного Chromium можно задать `CHROMIUM_PATH` с полным путём к исполняемому файлу. По умолчанию сценарий кампании использует программный рендер. Переменная `CAMPAIGN_RENDERER` принимает также `webgpu` и `webgl2` для прохождения на выбранном API. В Linux без системных библиотек для Chromium Playwright поддерживает `npx playwright install --with-deps chromium`.
-
-## Загрузить на itch.io
-
-В поле загрузки HTML-игры выберите **release/Room-Shift-itch.zip** и отметьте файл как запускаемый в браузере. Внутри один `index.html` со звуком, графикой и кодом игры.
-
-Кадр для области перед запуском находится в **itch/embed-bg.jpg**. На странице проекта откройте **Edit theme → Embed BG**, загрузите изображение и сохраните тему. Оно рассчитано на текущий плеер 640 × 360 и центральную кнопку **Run game**. Сохранённая тема применяет фон отдельно от загрузки игрового ZIP.
+Set `CHROMIUM_PATH` to use a specific Chromium executable. The campaign test uses the software renderer by default. Set `CAMPAIGN_RENDERER` to `webgpu` or `webgl2` to test either graphics backend.

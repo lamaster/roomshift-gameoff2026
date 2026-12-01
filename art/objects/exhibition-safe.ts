@@ -474,13 +474,10 @@ export const exhibitionSafe: HouseObject = {
   look: [0, 1.74, 0.14],
   width: 2.8,
   height: 3.42,
-  name: ['Выставочный сейф', 'The exhibition safe'],
-  goal: [
-    'Совместите зубцы трёх гребёнок с гнёздами двух планок и отведите засов по стрелке.',
-    'Fit the three combs across both rows of sockets, then slide the bolt along its arrow.'
-  ],
-  working: ['Засов вышел из скобы.', 'The bolt slides free.'],
-  success: ['Дверца открылась. Снимите ключ с крючка.', 'The door is open. Lift the key from its hook.'],
+  name: 'The exhibition safe',
+  goal: 'Fit the three combs across both rows of sockets, then slide the bolt along its arrow.',
+  working: 'The bolt slides free.',
+  success: 'The door is open. Lift the key from its hook.',
   voice: 'metal',
   controls,
   instrument,

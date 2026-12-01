@@ -1,27 +1,27 @@
 import { BufferGeometry, Color, Float32BufferAttribute, MathUtils, Matrix4, Vector3 } from 'three';
 import type { Builder } from '../../src/geometry';
-import type { HouseObject, InstrumentHandle, InstrumentMove, XYZ, Words } from '../../src/objects/types';
+import type { HouseObject, InstrumentHandle, InstrumentMove, XYZ } from '../../src/objects/types';
 import { finish, ribbon, tau } from '../era-craft';
 import { chapterKeyLength, drawWardKey } from './ward-key';
 
-type PianoNote = { id: string; x: number; tone: number; name: Words; enamel: string; hue: string };
+type PianoNote = { id: string; x: number; tone: number; name: string; enamel: string; hue: string };
 const notes: PianoNote[] = [
   {
     id: 'noteC',
     x: -0.6,
     tone: 261.63,
-    name: ['До, низкая клавиша', 'C, lowest key'],
+    name: 'C, lowest key',
     enamel: 'birdRuby',
     hue: '#9e4755'
   },
-  { id: 'noteD', x: -0.3, tone: 293.66, name: ['Ре', 'D'], enamel: 'birdAmber', hue: '#d18e54' },
-  { id: 'noteE', x: 0, tone: 329.63, name: ['Ми', 'E'], enamel: 'birdCream', hue: '#e4cc8c' },
-  { id: 'noteG', x: 0.3, tone: 392, name: ['Соль', 'G'], enamel: 'birdBlue', hue: '#728da6' },
+  { id: 'noteD', x: -0.3, tone: 293.66, name: 'D', enamel: 'birdAmber', hue: '#d18e54' },
+  { id: 'noteE', x: 0, tone: 329.63, name: 'E', enamel: 'birdCream', hue: '#e4cc8c' },
+  { id: 'noteG', x: 0.3, tone: 392, name: 'G', enamel: 'birdBlue', hue: '#728da6' },
   {
     id: 'noteA',
     x: 0.6,
     tone: 440,
-    name: ['Ля, высокая клавиша', 'A, highest key'],
+    name: 'A, highest key',
     enamel: 'birdViolet',
     hue: '#aa82ae'
   }
@@ -61,7 +61,7 @@ const handles: InstrumentHandle[] = [
   })),
   {
     id: 'listen',
-    label: ['Завести шкатулку и послушать фразу', 'Wind the box and hear the phrase'],
+    label: 'Wind the box and hear the phrase',
     kind: 'tap',
     point: () => replayPoint
   }
@@ -410,17 +410,11 @@ export const songbird: HouseObject = {
   room: 'salon',
   revision: 'salon-nightingale-1',
   latches: true,
-  name: ['Шкатулка соловья', 'The singing nightingale'],
-  goal: [
-    'Послушайте шкатулку и повторите фразу на клавишах. Заводной рычаг справа повторяет мелодию.',
-    'Listen to the music box and echo its phrase on the keys. The winding crank plays it again.'
-  ],
-  working: ['Соловей отвечает и поднимается с гнезда.', 'The nightingale answers and rises from its nest.'],
-  success: ['В гнезде лежит ключ.', 'The nest holds the key.'],
-  blocked: () => [
-    'Рычаг справа снова сыграет фразу.',
-    'Use the winding crank on the right to hear the phrase again.'
-  ],
+  name: 'The singing nightingale',
+  goal: 'Listen to the music box and echo its phrase on the keys. The winding crank plays it again.',
+  working: 'The nightingale answers and rises from its nest.',
+  success: 'The nest holds the key.',
+  blocked: () => 'Use the winding crank on the right to hear the phrase again.',
   origin: [2.21, -3.59, 2.83],
   yaw: Math.PI,
   eye: [0.04, 3.04, 2.47],
@@ -430,7 +424,7 @@ export const songbird: HouseObject = {
   controls: [
     {
       id: 'phrase',
-      label: ['Повторённые ноты', 'Notes echoed'],
+      label: 'Notes echoed',
       point: [0, 1.326, 0.38],
       min: 0,
       max: phrase.length,

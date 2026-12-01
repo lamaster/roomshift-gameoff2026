@@ -412,17 +412,11 @@ export const secretary: HouseObject = {
   id: 'secretary',
   revision: 'writing-slope-1',
   room: 'study',
-  name: ['Потайной ящик секретера', 'The secret drawer'],
-  goal: [
-    'Освободите путь латунному засову и сдвиньте его вправо.',
-    'Clear the path, then slide the brass bolt to the right.'
-  ],
-  working: ['Засов вышел из скобы. Ящик открывается.', 'The bolt has cleared the keeper. The drawer is opening.'],
-  success: [
-    'В потайном ящике — письмо с печатью Веспера.',
-    'A letter bearing Vesper’s seal lies in the hidden drawer.'
-  ],
-  blocked: () => ['Планка упёрлась. Освободите её паз.', 'The rail is blocked. Clear its groove.'],
+  name: 'The secret drawer',
+  goal: 'Clear the path, then slide the brass bolt to the right.',
+  working: 'The bolt has cleared the keeper. The drawer is opening.',
+  success: 'A letter bearing Vesper’s seal lies in the hidden drawer.',
+  blocked: () => 'The rail is blocked. Clear its groove.',
   origin: [2.37, -3.594, 3.15],
   yaw: Math.PI,
   eye: [0.055, 2.43, 1.9],

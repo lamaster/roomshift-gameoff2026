@@ -13,24 +13,24 @@ const detents = 8,
   step = tau / detents;
 type SkyRing = {
   id: string;
-  label: [string, string];
+  label: string;
   inside: number;
   outside: number;
   start: number;
   grip: number;
 };
 const chartRings: SkyRing[] = [
-  { id: 'innerSky', label: ['Сердцевина', 'Heart ring'], inside: 0.19, outside: 0.387, start: 2, grip: -2.12 },
+  { id: 'innerSky', label: 'Heart ring', inside: 0.19, outside: 0.387, start: 2, grip: -2.12 },
   {
     id: 'middleSky',
-    label: ['Внутренний круг', 'Inner ring'],
+    label: 'Inner ring',
     inside: 0.387,
     outside: 0.583,
     start: 5,
     grip: -1.1
   },
-  { id: 'horizonSky', label: ['Горизонт', 'Horizon ring'], inside: 0.583, outside: 0.79, start: 2, grip: 1.68 },
-  { id: 'outerSky', label: ['Внешний круг', 'Outer ring'], inside: 0.79, outside: 1.004, start: 6, grip: -0.77 }
+  { id: 'horizonSky', label: 'Horizon ring', inside: 0.583, outside: 0.79, start: 2, grip: 1.68 },
+  { id: 'outerSky', label: 'Outer ring', inside: 0.79, outside: 1.004, start: 6, grip: -0.77 }
 ];
 const fromRim = [...chartRings].reverse();
 const ringEdges = [chartRings[0].inside, ...chartRings.map((r) => r.outside)];
@@ -371,18 +371,12 @@ export const starChart: HouseObject = {
   id: 'starchart',
   room: 'observatory',
   revision: 'ursa-major-four-rings',
-  name: ['Звёздная карта', 'The star chart'],
-  goal: [
-    'Поворачивайте кольца, чтобы собрать Медведицу и соединить Ковш между неподвижными звёздами.',
-    'Turn the rings to piece together the bear and join the Dipper between the fixed stars.'
-  ],
+  name: 'The star chart',
+  goal: 'Turn the rings to piece together the bear and join the Dipper between the fixed stars.',
   hint: skyHint,
   diagnose: testChart,
-  success: [
-    'Большая Медведица сложилась. Штифт отпустил ящик.',
-    'The Dipper is whole. The pin has released the drawer.'
-  ],
-  working: ['Штифт опускается в прорезь.', 'The pin drops into the notch.'],
+  success: 'The Dipper is whole. The pin has released the drawer.',
+  working: 'The pin drops into the notch.',
   origin: chartCenter,
   eye: [-0.12, 0.23, 1.86],
   look: [0, -0.1, 0.026],
@@ -410,7 +404,7 @@ export const starChart: HouseObject = {
     stations: [
       {
         id: 'planisphere',
-        label: ['Карта', 'Star chart'],
+        label: 'Star chart',
         eye: [0, 0.03, 2.21],
         look: [0, -0.11, 0.04],
         fov: 70,
@@ -419,7 +413,7 @@ export const starChart: HouseObject = {
       },
       {
         id: 'eyepiece',
-        label: ['Окуляр', 'Telescope eyepiece'],
+        label: 'Telescope eyepiece',
         eye: chartSpace(onOpticalAxis(eyepieceDistance - eyeRelief)),
         look: chartSpace(onOpticalAxis(6)),
         fov: 40,

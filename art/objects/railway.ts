@@ -267,12 +267,9 @@ export const railway: HouseObject = {
   id: 'railway',
   room: 'post',
   latches: true,
-  name: ['Почтовая тележка', 'Parcel trolley'],
-  goal: [
-    'Подвиньте среднюю секцию к рельсам, чтобы отправить посылку.',
-    'Slide the middle track into line to send the parcel.'
-  ],
-  success: ['Посылка у приёмного упора.', 'The parcel has reached the receiving stop.'],
+  name: 'Parcel trolley',
+  goal: 'Slide the middle track into line to send the parcel.',
+  success: 'The parcel has reached the receiving stop.',
   origin: [-3.31, -3.49, -1.21],
   look: [0.016, 0.29, -0.028],
   eye: [1.48, 1.53, 1.84],
@@ -282,7 +279,7 @@ export const railway: HouseObject = {
   controls: [
     {
       id: 'bridge',
-      label: ['Секция рельсов', 'Sliding track'],
+      label: 'Sliding track',
       point: [trackX + 0.52 + handleOffset, 0.31, -0.016],
       min: 0,
       max: 2,

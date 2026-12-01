@@ -8,7 +8,6 @@ import type {
   InstrumentMove,
   Pose,
   ReadControl,
-  Words,
   XYZ
 } from '../../src/objects/types';
 import {
@@ -54,13 +53,12 @@ import {
 } from './parlour-board-craft';
 import { tiltStand } from './key-stand';
 
-const english = (message: string): Words => [message, message];
 const boardRead = (read: ReadControl) => boardFields.map((id) => read(id));
 const opening = boardStart(),
   showcase = boardShowcase();
 const controls: Control[] = boardFields.map((id, i) => ({
   id,
-  label: english(i < pieceCount ? 'Draught' : 'Automaton'),
+  label: i < pieceCount ? 'Draught' : 'Automaton',
   point: i < pieceCount ? pieceRest(i) : [0, boardTop, 0.02],
   min: 0,
   max: boardMaxima[i],
@@ -97,12 +95,10 @@ function manualMoves(values: number[]) {
 }
 const playerHandle = (piece: number): InstrumentHandle => ({
   id: 'man' + piece,
-  label: english('Ivory draught ' + (piece + 1)),
+  label: 'Ivory draught ' + (piece + 1),
   labelAt: (read) =>
-    english(
-      'Ivory ' + (read('crowns') & (1 << piece) ? 'king' : 'draught') + ' on ' + nameOf(read('man' + piece))
-    ),
-  targetLabel: (square) => english('Move to ' + nameOf(square)),
+    'Ivory ' + (read('crowns') & (1 << piece) ? 'king' : 'draught') + ' on ' + nameOf(read('man' + piece)),
+  targetLabel: (square) => 'Move to ' + nameOf(square),
   kind: 'drop',
   planeNormal: [0, 1, 0],
   tone: 218 + 4 * piece,
@@ -123,7 +119,7 @@ const handles: InstrumentHandle[] = [
   {
     id: 'rewind',
     kind: 'tap',
-    label: english('Wind the key for a new match'),
+    label: 'Wind the key for a new match',
     tone: 162,
     point: () => rewindPoint,
     available: (read) =>
@@ -442,19 +438,17 @@ export const parlourBoard: HouseObject = {
   room: 'gamesroom',
   revision: 'midnight-russian-draughts-1',
   latches: true,
-  name: english('The Harlequin’s Match'),
-  goal: english(
-    'Play ivory. Choose a lit draught, then a landing. Captures are compulsory. Reach the far edge to crown a king.'
-  ),
-  success: english('The Harlequin bows. Take the key from his prize drawer.'),
-  working: english('The Harlequin releases the prize drawer.'),
+  name: 'The Harlequin’s Match',
+  goal: 'Play ivory. Choose a lit draught, then a landing. Captures are compulsory. Reach the far edge to crown a king.',
+  success: 'The Harlequin bows. Take the key from his prize drawer.',
+  working: 'The Harlequin releases the prize drawer.',
   feedback: (read) => {
     const side = read('side');
-    if (side === ebonyWins) return english('Rewind the match to play again.');
-    if (side === drawn) return english('Draw. Turn the winding key for a new match.');
-    if (side === ebony) return english('The Harlequin is moving.');
-    if (read('forced') !== noPiece) return english('Keep jumping with the same draught.');
-    return english('Ivory to move. Choose a lit draught.');
+    if (side === ebonyWins) return 'Rewind the match to play again.';
+    if (side === drawn) return 'Draw. Turn the winding key for a new match.';
+    if (side === ebony) return 'The Harlequin is moving.';
+    if (read('forced') !== noPiece) return 'Keep jumping with the same draught.';
+    return 'Ivory to move. Choose a lit draught.';
   },
   origin: [-0.92, -4.77, -1.36],
   eye: [0.035, 4.09, 3.12],

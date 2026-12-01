@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { PlacedObject } from './estate';
+import { LookInertia } from '../look-inertia';
 
 const clamp = T.MathUtils.clamp;
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
@@ -40,6 +41,7 @@ export class RoomWalk {
   private rewardAspect = 0;
   private rewardFrame: ReturnType<PlacedObject['camera']> | null = null;
   private lookDrag: { id: number; x: number; y: number } | null = null;
+  private lookInertia = new LookInertia();
   private keys = new Set<string>();
 
   constructor(
@@ -109,6 +111,7 @@ export class RoomWalk {
     this.rewardFrame = null;
   }
   stopInput() {
+    this.lookInertia.stop();
     this.keys.clear();
     const drag = this.lookDrag;
     this.lookDrag = null;
@@ -193,6 +196,7 @@ export class RoomWalk {
   }
   framePoint(point: T.Vector3) {
     if (!this.item) return;
+    this.lookInertia.stop();
     this.tracking = false;
     this.lookingAt.copy(point);
     this.aim(point);
@@ -208,6 +212,7 @@ export class RoomWalk {
     if (!this.item || this.walking || this.lookDrag || this.receiving || (e.button !== 0 && e.button !== 2))
       return;
     this.holdPosition();
+    this.lookInertia.begin(e.timeStamp);
     this.lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     this.canvas.setPointerCapture(e.pointerId);
     this.canvas.focus({ preventScroll: true });
@@ -218,8 +223,11 @@ export class RoomWalk {
     const g = this.lookDrag;
     if (!g || g.id !== e.pointerId) return;
     const k = clamp(1.73 / this.canvas.clientHeight, 0.00175, 0.0059);
-    this.yaw = wrap(this.yaw + (e.clientX - g.x) * k);
+    const dx = (e.clientX - g.x) * k,
+      previousPitch = this.pitch;
+    this.yaw = wrap(this.yaw + dx);
     this.pitch = clamp(this.pitch + (e.clientY - g.y) * k, -1.45, 1.45);
+    this.lookInertia.move(e.timeStamp, dx, this.pitch - previousPitch);
     this.aimYaw = this.yaw;
     this.aimPitch = this.pitch;
     g.x = e.clientX;
@@ -229,7 +237,8 @@ export class RoomWalk {
   lookUp(e: PointerEvent, abort: boolean) {
     const g = this.lookDrag;
     if (!g || g.id !== e.pointerId) return;
-    if (!abort) this.lookMove(e);
+    if (abort || reducedMotion.matches) this.lookInertia.stop();
+    else this.lookInertia.release(e.type === 'pointermove' ? performance.now() : e.timeStamp);
     this.lookDrag = null;
     if (this.canvas.hasPointerCapture(g.id)) this.canvas.releasePointerCapture(g.id);
     this.canvas.style.cursor = 'grab';
@@ -237,7 +246,10 @@ export class RoomWalk {
   key(code: string, down: boolean) {
     if (!this.item || !lookKeys.has(code)) return false;
     if (!down) this.keys.delete(code);
-    else if (!this.receiving && !this.walking) this.keys.add(code);
+    else if (!this.receiving && !this.walking) {
+      this.lookInertia.stop();
+      this.keys.add(code);
+    }
     return true;
   }
   private confine(v: T.Vector3) {
@@ -401,6 +413,13 @@ export class RoomWalk {
           this.aim(this.routeFacing);
         }
       } else this.aim(this.lookingAt);
+    }
+    if (!this.lookDrag && !this.walking && !this.tracking && !this.keys.size) {
+      const step = this.lookInertia.advance(dt);
+      if (step) {
+        this.yaw = this.aimYaw = wrap(this.yaw + step.x);
+        this.pitch = this.aimPitch = clamp(this.pitch + step.y, -1.45, 1.45);
+      }
     }
     if (this.keys.size && !this.walking && !this.tracking) {
       const held = (a: string, b: string) => Number(this.keys.has(a) || this.keys.has(b));

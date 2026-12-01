@@ -1,13 +1,5 @@
 import type { Builder } from '../../src/geometry';
-import type {
-  Control,
-  HouseObject,
-  InstrumentHandle,
-  Pose,
-  ReadControl,
-  Words,
-  XYZ
-} from '../../src/objects/types';
+import type { Control, HouseObject, InstrumentHandle, Pose, ReadControl, XYZ } from '../../src/objects/types';
 import { finish, ribbon, solid } from '../era-craft';
 import { bookFront, bookHeight, bookWidth, folio, prepareBindings, specimen } from './library-bindings';
 import {
@@ -40,18 +32,13 @@ const seatX = (seat: number) => slotX(seat % 3),
   seatY = (seat: number) => rowY(Math.floor(seat / 3));
 const seatPoint = (seat: number): XYZ => [seatX(seat), seatY(seat), front];
 const restY = loadingY;
-const bookLabels: Words[] = [
-  ['Цапля', 'Heron'],
-  ['Гербарий', 'Herbarium'],
-  ['Корабль', 'Ship'],
-  ['Лунная моль', 'Luna moth']
-];
+const bookLabels: string[] = ['Heron', 'Herbarium', 'Ship', 'Luna moth'];
 const readSeats = (read: ReadControl) => folioIds.map(read);
 const volumes: Control[] = folioIds.map((id, book) => {
   const series = bookLabels[Math.floor(book / 3)];
   return {
     id,
-    label: [series[0] + ' · том ' + ((book % 3) + 1), series[1] + ' · volume ' + ((book % 3) + 1)],
+    label: series[1] + ' · volume ' + ((book % 3) + 1),
     point: seatPoint(book),
     min: 0,
     max: shelfCount * volumesPerSet - 1,
@@ -370,16 +357,10 @@ export const shelfLift: HouseObject = {
   id: 'shelflift',
   room: 'library',
   revision: 'specimen-folios-2',
-  name: ['Книжный подъёмник', 'The folio lift'],
-  goal: [
-    'Соберите гравюры по образцам слева. Переносите крайние правые тома в свободные места.',
-    'Match the four specimens on the left. Move the rightmost volume to a free shelf end.'
-  ],
-  success: [
-    'Четыре гравюры собраны. Ключ ждёт в раскрытом футляре.',
-    'The four engravings are complete. The open presentation volume holds the key.'
-  ],
-  working: ['Подъёмник подаёт переплетённый футляр.', 'The lift is bringing up a leather-bound case.'],
+  name: 'The folio lift',
+  goal: 'Match the four specimens on the left. Move the rightmost volume to a free shelf end.',
+  success: 'The four engravings are complete. The open presentation volume holds the key.',
+  working: 'The lift is bringing up a leather-bound case.',
   origin: [-0.98, -4.77, -4.46],
   eye: [0.075, 1.88, 3.52],
   look: [0, 1.71, 0.23],

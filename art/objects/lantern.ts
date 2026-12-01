@@ -671,9 +671,9 @@ function sailShapes(a: Builder) {
 export const lantern: HouseObject = {
   id: 'lantern',
   room: 'studio',
-  name: ['Волшебный фонарь', 'Magic lantern'],
-  goal: ['Сдвиньте стекло, чтобы паруса легли на мачты.', 'Slide the glass until the sails meet the masts.'],
-  success: ['Паруса на месте.', 'The sails are on the masts.'],
+  name: 'Magic lantern',
+  goal: 'Slide the glass until the sails meet the masts.',
+  success: 'The sails are on the masts.',
   origin,
   yaw: -2.49,
   look: [-0.015, 0.485, -0.14],
@@ -683,7 +683,7 @@ export const lantern: HouseObject = {
   controls: [
     {
       id: 'slide',
-      label: ['Расписное стекло', 'Painted glass slide'],
+      label: 'Painted glass slide',
       point: [0.279, 0.336, 0.094],
       min: 0,
       max: 3,

@@ -1,4 +1,4 @@
-# Зависимости, сборка и отчёты проверок
+# Dependencies, builds and test reports
 node_modules/
 /dist/
 /release/
@@ -8,7 +8,7 @@ coverage/
 *.tsbuildinfo
 .eslintcache
 
-# Локальные инструменты и настройки редакторов
+# Local tools and editor settings
 /tools/
 /.tools/
 .cache/
@@ -21,7 +21,7 @@ coverage/
 /itch/
 
 
-# ИИ-помощники и их локальные настройки
+# AI assistants and local configuration
 AGENTS.md
 AGENTS.override.md
 CLAUDE.md

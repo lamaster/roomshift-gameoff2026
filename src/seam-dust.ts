@@ -34,14 +34,16 @@ export class SeamDust {
         n = vec();
       for (const object of c.group.children) {
         if (!(object instanceof T.Mesh) || !['body', 'leaf'].includes(object.userData.role)) continue;
-        const p = object.geometry.getAttribute('position'),
+        const indices = object.geometry.index?.array,
+          p = object.geometry.getAttribute('position'),
           normal = object.geometry.getAttribute('normal');
-        for (let i = 0; i < p.count; i += 3)
+        const corner = (i: number) => indices?.[i] ?? i;
+        for (let i = 0; i < (indices?.length ?? p.count); i += 3)
           for (let axis = 0; axis < 3; axis++) {
             for (let j = 0; j < 3; j++) {
-              const ia = i + j,
-                ib = i + ((j + 1) % 3),
-                ic = i + ((j + 2) % 3),
+              const ia = corner(i + j),
+                ib = corner(i + ((j + 1) % 3)),
+                ic = corner(i + ((j + 2) % 3)),
                 cut = p.getComponent(ia, axis);
               if (
                 !grid.onCut(cut, 0.00014) ||

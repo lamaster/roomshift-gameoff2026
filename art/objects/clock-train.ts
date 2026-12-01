@@ -1,6 +1,6 @@
 import { Matrix4 } from 'three';
 import type { Builder } from '../../src/geometry';
-import type { Craft, DiagnosticRun, HouseObject, Pose, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { Craft, DiagnosticRun, HouseObject, Pose, ReadControl, XYZ } from '../../src/objects/types';
 import { circle, panel, solid, tau, type Brush, type Point2 } from '../era-craft';
 import { clockParts, towerStandingY } from '../clock-tower';
 import { buildClockLift, clockKeyArrival, clockKeyPickup, poseClockLift } from './clock-key-basket';
@@ -622,13 +622,9 @@ function clockTrial(read: ReadControl): DiagnosticRun {
   for (let i = last; i >= 0; i = train.parents[i])
     path.unshift(i < 3 ? fixedPoints[i] : seats[train.seats[i]].point);
   const route = [weightCentre, ...path];
-  const message: Words = [
-    'Пробный ход. На колёсах под нагрузкой разойдутся красная и белая риски.',
-    'Test stroke. The red and white marks separate on wheels that receive the drive.'
-  ];
+  let message: string = 'Test stroke. The red and white marks separate on wheels that receive the drive.';
   if (train.clock || train.bell) {
-    message[0] += ' ' + (train.clock ? 'Стрелки идут.' : 'Привод колокола работает.');
-    message[1] += ' ' + (train.clock ? 'The hands are running.' : 'The bell drive is engaged.');
+    message += ' ' + (train.clock ? 'The hands are running.' : 'The bell drive is engaged.');
   }
   return {
     duration: 3.25,
@@ -811,13 +807,10 @@ export const clockTrain: HouseObject = {
   id: 'geartrain',
   room: 'tower',
   revision: 'tower-eight-spindle-train-v4',
-  name: ['Ход башенных часов', 'Turret clock train'],
-  goal: [
-    'Переставьте шестерни на свободные оси. Гиря должна приводить и стрелки, и колокол.',
-    'Move the gears onto empty pegs. Drive both the clock hands and the bell from the weight.'
-  ],
-  working: ['Часы отбивают час. Корзинка с ключом опускается.', 'The clock strikes. The key cradle descends.'],
-  success: ['Ключ на полке у часового механизма.', 'The key is on the clockwork service shelf.'],
+  name: 'Turret clock train',
+  goal: 'Move the gears onto empty pegs. Drive both the clock hands and the bell from the weight.',
+  working: 'The clock strikes. The key cradle descends.',
+  success: 'The key is on the clockwork service shelf.',
   origin: [0, 0, 0],
   eye,
   look,
@@ -829,7 +822,7 @@ export const clockTrain: HouseObject = {
     stations: [
       {
         id: 'movement',
-        label: ['У станины', 'Movement'],
+        label: 'Movement',
         eye,
         look,
         fov: 72,
@@ -838,7 +831,7 @@ export const clockTrain: HouseObject = {
       },
       {
         id: 'dial',
-        label: ['У циферблата', 'Clock face'],
+        label: 'Clock face',
         eye: [1.84, -1.22, 1.44],
         look: [-0.58, -0.06, -4.69],
         fov: 68,
@@ -854,10 +847,7 @@ export const clockTrain: HouseObject = {
   diagnose: clockTrial,
   operating: outputRate,
   feedback: readClock,
-  blocked: () => [
-    'Для этой шестерни здесь тесно. Попробуйте свободную ось.',
-    'The wheel cannot sit here. Try another open peg.'
-  ],
+  blocked: () => 'The wheel cannot sit here. Try another open peg.',
   build,
   pose: poseClock,
   latches: true,

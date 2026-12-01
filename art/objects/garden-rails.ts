@@ -1,4 +1,4 @@
-import type { Control, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { Control, ReadControl, XYZ } from '../../src/objects/types';
 
 export const railSize = 5;
 export const railPitch = 0.48;
@@ -30,15 +30,7 @@ export function cartCentre(cart: PlantCart, position = cart.start): XYZ {
   return cart.axis === 'x' ? [along, deckY, across] : [across, deckY, along];
 }
 
-const names: Words[] = [
-  ['Тележка с ключом', 'Key carriage'],
-  ['Розы', 'Roses'],
-  ['Ирисы', 'Irises'],
-  ['Маргаритки', 'Daisies'],
-  ['Астры', 'Asters'],
-  ['Фиалки', 'Violets'],
-  ['Лилии', 'Lilies']
-];
+const names: string[] = ['Key carriage', 'Roses', 'Irises', 'Daisies', 'Asters', 'Violets', 'Lilies'];
 const cartIndex = new Map(plantCarts.map((cart, index) => [cart.id, index]));
 const keyCart = plantCarts[0];
 const exitPosition = railSize - keyCart.length;

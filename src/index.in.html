@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1b1819" />
     <meta
       name="description"
-      content="A Victorian puzzle house. Turn the rooms, restore their mechanisms and find your way outside."
+      content="A Victorian puzzle game made for Game Off 2026. Turn the rooms, restore their mechanisms and find your way outside."
     />
     <title>Room Shift</title>
     <style>
@@ -43,6 +43,27 @@
         color: inherit;
         cursor: pointer;
         touch-action: manipulation;
+      }
+      @media (any-pointer: coarse) {
+        html,
+        body,
+        body * {
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
+          user-select: none;
+        }
+        html,
+        body,
+        .card {
+          touch-action: pan-y;
+        }
+        #view,
+        #objectFocus,
+        #roomObjectTag,
+        .safe,
+        .catalogue-head {
+          touch-action: none;
+        }
       }
       button:focus-visible {
         outline: 2px solid #f3cd88;
@@ -1137,7 +1158,7 @@
           <div class="resolution-setting">
             <label for="renderScale">Resolution</label
             ><select id="renderScale">
-              <option value="1">Native · 100%</option>
+              <option value="1">100%</option>
               <option value="0.75">75%</option>
               <option value="0.5">50%</option></select
             ><output id="renderSize" aria-label="Render dimensions" for="renderScale"></output>

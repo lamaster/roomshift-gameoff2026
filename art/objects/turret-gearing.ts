@@ -1,5 +1,5 @@
 import type { Builder } from '../../src/geometry';
-import type { Control, ReadControl, Words, XYZ } from '../../src/objects/types';
+import type { Control, ReadControl, XYZ } from '../../src/objects/types';
 import { circle, solid, tau, type Point2 } from '../era-craft';
 
 export const pitchUnit = 0.023;
@@ -34,9 +34,7 @@ export const workingSeats = 8;
 const letters = 'ABCDEFGH';
 export const seats = pegLayout.map((coordinatePair, i) => ({
   point: coordinate(coordinatePair),
-  label: (i < workingSeats
-    ? ['Ось ' + letters[i], 'Spindle ' + letters[i]]
-    : ['Стойка ' + (i - workingSeats + 1), 'Rack ' + (i - workingSeats + 1)]) as Words
+  label: i < workingSeats ? 'Spindle ' + letters[i] : 'Rack ' + (i - workingSeats + 1)
 }));
 
 export const wheels = [
@@ -49,10 +47,10 @@ export const wheels = [
   { id: 'largeWheelThree', teeth: 24, start: 10, goal: 6 },
   { id: 'strikeIdler', teeth: 12, start: 8, goal: 7 }
 ];
-const namesBySize: Record<number, Words> = {
-  12: ['Малая шестерня', 'Small gear'],
-  18: ['Средняя шестерня', 'Medium gear'],
-  24: ['Большая шестерня', 'Large gear']
+const namesBySize: Record<number, string> = {
+  12: 'Small gear',
+  18: 'Medium gear',
+  24: 'Large gear'
 };
 export const controls: Control[] = wheels.map((wheel) => ({
   id: wheel.id,
@@ -182,15 +180,12 @@ export function outputRate(read: ReadControl) {
   if (train.clock && train.bell) return 1;
   return train.clock || train.bell ? 0.5 : 0;
 }
-export function readClock(read: ReadControl): Words {
+export function readClock(read: ReadControl): string {
   const { clock, bell } = transmission(read);
-  if (clock && bell)
-    return ['Стрелки идут, молот бьёт в колокол.', 'The hands are moving and the bell is striking.'];
-  if (clock)
-    return ['Стрелки идут. Доведите вращение до колокола.', 'The hands are moving. Carry the drive to the bell.'];
-  if (bell)
-    return ['Бой работает. Соедините привод со стрелками.', 'The bell train is running. Connect the clock hands.'];
-  return ['Начните у гири. Соседние зубья должны зацепиться.', 'Start at the weight. Adjacent teeth must mesh.'];
+  if (clock && bell) return 'The hands are moving and the bell is striking.';
+  if (clock) return 'The hands are moving. Carry the drive to the bell.';
+  if (bell) return 'The bell train is running. Connect the clock hands.';
+  return 'Start at the weight. Adjacent teeth must mesh.';
 }
 
 export function endOfDrive(train: GearTrain) {

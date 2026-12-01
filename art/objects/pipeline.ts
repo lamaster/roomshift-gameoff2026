@@ -581,12 +581,9 @@ function pivot(m: T.Matrix4, where: T.Vector3, direction: T.Vector3, angle: numb
 export const pipeline: HouseObject = {
   id: 'pipeline',
   room: 'garden',
-  name: ['Полив цветка', 'Water the bloom'],
-  goal: [
-    'Сдвиньте широкую муфту на щель в трубе, чтобы полить цветок.',
-    'Slide the brass sleeve over the gap to water the flower.'
-  ],
-  success: ['Вода дошла до горшка. Цветок поднялся.', 'Water reaches the pot. The bloom lifts its head.'],
+  name: 'Water the bloom',
+  goal: 'Slide the brass sleeve over the gap to water the flower.',
+  success: 'Water reaches the pot. The bloom lifts its head.',
   origin: [1.2, -3.64, 1.2],
   eye: [0.14, 1.1, 2.05],
   look: [0.014, 0.435, 0],
@@ -596,7 +593,7 @@ export const pipeline: HouseObject = {
   controls: [
     {
       id: 'sleeve',
-      label: ['Муфта на трубе', 'Pipe sleeve'],
+      label: 'Pipe sleeve',
       point: [sleeveStart, trunkY + 0.03, tubeZ + 0.089],
       min: 0,
       max: 2,

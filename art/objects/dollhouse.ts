@@ -1,6 +1,6 @@
 import { Curve, Matrix4, TubeGeometry, Vector3 } from 'three';
 import type { Builder } from '../../src/geometry';
-import type { HouseObject, Pose, Words, XYZ } from '../../src/objects/types';
+import type { HouseObject, Pose, XYZ } from '../../src/objects/types';
 import { finish, ribbon, solid, tau, type Point2 } from '../era-craft';
 import { screw } from './cabinet-craft';
 import { makeChainRig } from './chain-rig';
@@ -58,7 +58,6 @@ const linkCount = 29,
 const poseChain = makeChainRig({
   readNode: studNode,
   nodePoint: (id) => points[id],
-  neighbors: (r) => destinations(studNode(r), studFlags(r)),
   outlet,
   restingStud,
   pivot,
@@ -82,7 +81,6 @@ function inHouseScale(a: Builder, build: () => void) {
   build();
   for (let i = start; i < a.parts.length; i++) a.parts[i].m.premultiply(houseScale);
 }
-const english = (value: string): Words => [value, value];
 
 function channelEdges(radius: number, outletRadius: number) {
   const boundaries: Point2[][] = [];
@@ -718,19 +716,17 @@ function slidingStud(a: Builder) {
   a.torus(0, -0.054, 0.013, 0.024, 0.009, steel);
 }
 
-const handleLabels: Record<string, Words> = { stud: english('Chain stud'), grip: english('House-front pull') };
+const handleLabels: Record<string, string> = { stud: 'Chain stud', grip: 'House-front pull' };
 
 export const dollhouseWorkshop: HouseObject = {
   id: 'dollhouse',
   room: 'nursery',
   revision: 'townhouse-switchback-3',
-  name: english('The Dolls’ House'),
-  goal: english(
-    'Guide the chain stud to the round outlet. Touch the sun and moon rockers with the stud to shift their matching gates.'
-  ),
-  success: english('The dolls’ house is open.'),
-  working: english('The house front swings open.'),
-  blocked: () => english('A blade across the groove stops the stud. Find its matching rocker.'),
+  name: 'The Dolls’ House',
+  goal: 'Guide the chain stud to the round outlet. Touch the sun and moon rockers with the stud to shift their matching gates.',
+  success: 'The dolls’ house is open.',
+  working: 'The house front swings open.',
+  blocked: () => 'A blade across the groove stops the stud. Find its matching rocker.',
   origin: [0, -3.595, -2.81],
   inertialMount: anchor,
   eye: [-0.026, 1.91, 3.6],
@@ -765,7 +761,7 @@ export const dollhouseWorkshop: HouseObject = {
     })),
     ...trips.map((trip) => ({
       id: trip.latch,
-      label: english(trip.latch === 'sun' ? 'Sun catch' : 'Moon catch'),
+      label: trip.latch === 'sun' ? 'Sun catch' : 'Moon catch',
       point: points[trip.node],
       min: 0,
       max: 1,
@@ -782,6 +778,7 @@ export const dollhouseWorkshop: HouseObject = {
       {
         id: 'stud',
         part: 'stud',
+        railAnchor: [0, 0, 0],
         kind: 'trace',
         label: handleLabels.stud,
         point: (r) => (r('released') ? restingStud : points[studNode(r)]),

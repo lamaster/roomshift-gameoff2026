@@ -7,89 +7,88 @@ import type {
   InstrumentHandle,
   Pose,
   ReadControl,
-  Words,
   XYZ
 } from '../../src/objects/types';
 import { finish } from '../era-craft';
 import { chapterKeyLength, drawWardKey } from './ward-key';
 import { boneMaterials, drawBones, type Bones } from './human-bones';
 
-type Specimen = { id: Bones; label: Words; joint: XYZ; holder: XYZ; incline: number };
+type Specimen = { id: Bones; label: string; joint: XYZ; holder: XYZ; incline: number };
 const specimens: Specimen[] = [
   {
     id: 'spine',
-    label: ['Позвоночник', 'Vertebral column'],
+    label: 'Vertebral column',
     joint: [0, 2.19, 0.156],
     holder: [-1.78, 2.636, 0.156],
     incline: -0.07
   },
-  { id: 'pelvis', label: ['Таз', 'Pelvis'], joint: [0, 1.988, 0.16], holder: [1.72, 2.89, 0.16], incline: -0.14 },
+  { id: 'pelvis', label: 'Pelvis', joint: [0, 1.988, 0.16], holder: [1.72, 2.89, 0.16], incline: -0.14 },
   {
     id: 'ribcage',
-    label: ['Грудная клетка', 'Rib cage'],
+    label: 'Rib cage',
     joint: [0, 2.47, 0.271],
     holder: [-1.142, 2.94, 0.271],
     incline: 0.1
   },
   {
     id: 'skull',
-    label: ['Череп с нижней челюстью', 'Skull and mandible'],
+    label: 'Skull and mandible',
     joint: [0, 3.055, 0.259],
     holder: [1.074, 2.9, 0.259],
     incline: -0.13
   },
   {
     id: 'rightHumerus',
-    label: ['Правая плечевая кость', 'Right humerus'],
+    label: 'Right humerus',
     joint: [-0.384, 2.453, 0.155],
     holder: [1.73, 1.18, 0.155],
     incline: -0.24
   },
   {
     id: 'leftHumerus',
-    label: ['Левая плечевая кость', 'Left humerus'],
+    label: 'Left humerus',
     joint: [0.384, 2.453, 0.155],
     holder: [-1.12, 1.18, 0.155],
     incline: 0.16
   },
   {
     id: 'rightForearm',
-    label: ['Правое предплечье', 'Right radius and ulna'],
+    label: 'Right radius and ulna',
     joint: [-0.461, 2.006, 0.159],
     holder: [1.08, 1.17, 0.159],
     incline: 0.16
   },
   {
     id: 'leftForearm',
-    label: ['Левое предплечье', 'Left radius and ulna'],
+    label: 'Left radius and ulna',
     joint: [0.461, 2.006, 0.159],
     holder: [-1.1, 2.07, 0.159],
     incline: -0.17
   },
   {
     id: 'rightFemur',
-    label: ['Правая бедренная кость', 'Right femur'],
+    label: 'Right femur',
     joint: [-0.162, 1.607, 0.182],
     holder: [-1.74, 2.03, 0.182],
     incline: -0.21
   },
   {
     id: 'leftFemur',
-    label: ['Левая бедренная кость', 'Left femur'],
+    label: 'Left femur',
     joint: [0.162, 1.607, 0.182],
     holder: [1.72, 2.04, 0.182],
     incline: 0.22
   },
   {
     id: 'rightShin',
-    label: ['Правая голень', 'Right tibia and fibula'],
+    label: 'Right tibia and fibula',
     joint: [-0.155, 1.019, 0.168],
     holder: [1.1, 2.07, 0.168],
     incline: -0.13
   },
   {
     id: 'leftShin',
-    label: ['Левая голень', 'Left tibia and fibula'],
+    label: 'Left tibia and fibula',
     joint: [0.155, 1.019, 0.168],
     holder: [-1.72, 1.15, 0.168],
     incline: 0.14
@@ -102,7 +101,7 @@ const plinthHeight = 0.594;
 const travel = 0.147,
   drawAt: XYZ = [0, 0.355, 0.328],
   lid: XYZ = [0, 0.213, 0.251],
-  latchLabel: Words = ['Рычаг выдвижного ящика', 'Specimen drawer lever'];
+  latchLabel: string = 'Specimen drawer lever';
 const byId = new Map(specimens.map((f, i) => [f.id, i]));
 function knobAt(open: number): XYZ {
   const a = open * latchStroke,
@@ -447,17 +446,11 @@ export const skeletonMount: HouseObject = {
   room: 'anatomy',
   revision: 'articulated-cabinet-1',
   latches: true,
-  name: ['Анатомический препарат', 'The articulated skeleton'],
-  goal: [
-    'Переносите кости из боковых держателей на стойку. Посмотрите, как головки входят в соседние суставы. Собрав скелет, поверните рычаг ящика.',
-    'Move bones from the side racks to the stand. Follow how each head fits its neighbouring joint. When the skeleton is complete, turn the drawer lever.'
-  ],
-  success: ['Ключ показался в выдвинувшемся ящике.', 'The key is in the open drawer.'],
-  working: ['Засов освободил пружину ящика.', 'The bolt released the drawer spring.'],
-  blocked: () => [
-    'Посмотрите на изгиб кости и на ширину сустава.',
-    'Follow the curve of the bone and the width of the joint.'
-  ],
+  name: 'The articulated skeleton',
+  goal: 'Move bones from the side racks to the stand. Follow how each head fits its neighbouring joint. When the skeleton is complete, turn the drawer lever.',
+  success: 'The key is in the open drawer.',
+  working: 'The bolt released the drawer spring.',
+  blocked: () => 'Follow the curve of the bone and the width of the joint.',
   origin: [0, -6 + plinthHeight, -4.4],
   eye: [0, 2.075, 4.66],
   look: [0, 1.81, 0.085],

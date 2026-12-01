@@ -24,7 +24,7 @@ export type RoomKey =
 interface Chapter {
   key: RoomKey;
   mechanism: string;
-  name: { ru: string; en: string };
+  name: string;
   grid: RoomGrid;
   entry: ReturnType<typeof vec>;
   aim: ReturnType<typeof vec>;
@@ -42,7 +42,7 @@ export const rooms: Chapter[] = [
   {
     key: 'study',
     mechanism: 'portrait',
-    name: { ru: 'Кабинет Веспера', en: 'Vesper’s Study' },
+    name: 'Vesper’s Study',
     grid: grids[3],
     entry: vec(-0.79, -0.84, 3.11),
     aim: vec(0.83, -0.75, -3.13),
@@ -55,7 +55,7 @@ export const rooms: Chapter[] = [
   {
     key: 'salon',
     mechanism: 'songbird',
-    name: { ru: 'Музыкальный салон', en: 'Music Salon' },
+    name: 'Music Salon',
     grid: grids[3],
     entry: vec(0.12, -0.7, 3.15),
     aim: vec(-0.42, -1.04, -2.73),
@@ -74,7 +74,7 @@ export const rooms: Chapter[] = [
   {
     key: 'observatory',
     mechanism: 'starchart',
-    name: { ru: 'Кабинет астронома', en: 'Astronomer’s Study' },
+    name: 'Astronomer’s Study',
     grid: grids[3],
     entry: vec(0.02, -0.88, 3.04),
     aim: vec(0.3, 0.81, -2.6),
@@ -92,7 +92,7 @@ export const rooms: Chapter[] = [
   {
     key: 'garden',
     mechanism: 'trellismaze',
-    name: { ru: 'Зимний сад', en: 'Winter Garden' },
+    name: 'Winter Garden',
     grid: grids[4],
     entry: vec(0.5, 0.37, 2.6),
     aim: vec(0, -2.25, -0.75),
@@ -113,7 +113,7 @@ export const rooms: Chapter[] = [
   {
     key: 'printshop',
     mechanism: 'printersform',
-    name: { ru: 'Типография', en: 'Print Room' },
+    name: 'Print Room',
     grid: grids[4],
     entry: vec(0.08, -0.75, 3.13),
     aim: vec(-0.18, -0.94, -2.52),
@@ -136,7 +136,7 @@ export const rooms: Chapter[] = [
   {
     key: 'anatomy',
     mechanism: 'skeletonmount',
-    name: { ru: 'Анатомический кабинет', en: 'Anatomy Study' },
+    name: 'Anatomy Study',
     grid: grids[5],
     entry: vec(0.74, -0.35, 0.78),
     aim: vec(0.02, -1.27, -4.3),
@@ -159,7 +159,7 @@ export const rooms: Chapter[] = [
   {
     key: 'engine',
     mechanism: 'measuringtanks',
-    name: { ru: 'Машинный зал', en: 'Engine Hall' },
+    name: 'Engine Hall',
     grid: grids[5],
     entry: vec(-0.28, -0.68, 3.15),
     aim: vec(-0.07, -0.68, -2.0),
@@ -184,7 +184,7 @@ export const rooms: Chapter[] = [
   {
     key: 'studio',
     mechanism: 'platelock',
-    name: { ru: 'Фотографическое ателье', en: 'Photographic Atelier' },
+    name: 'Photographic Atelier',
     grid: grids[3],
     entry: vec(-1.1, -0.7, 3.13),
     aim: vec(0.94, -1.05, -1.5),
@@ -204,7 +204,7 @@ export const rooms: Chapter[] = [
   {
     key: 'post',
     mechanism: 'dispatch',
-    name: { ru: 'Станция пневмопочты', en: 'Pneumatic Post' },
+    name: 'Pneumatic Post',
     grid: grids[4],
     entry: vec(0.32, -0.52, 3.19),
     aim: vec(0, -0.67, -3.1),
@@ -224,7 +224,7 @@ export const rooms: Chapter[] = [
   {
     key: 'theatre',
     mechanism: 'lantern',
-    name: { ru: 'Домашний театр', en: 'House Theatre' },
+    name: 'House Theatre',
     grid: grids[4],
     entry: vec(-0.075, -1.73, 2.94),
     aim: vec(0.35, 0.12, -2.35),
@@ -247,7 +247,7 @@ export const rooms: Chapter[] = [
   {
     key: 'tower',
     mechanism: 'geartrain',
-    name: { ru: 'Часовая башня', en: 'Clock Tower' },
+    name: 'Clock Tower',
     grid: grids[5],
     entry: vec(1, -0.28, 3.12),
     aim: vec(-0.24, 0.32, -3.9),
@@ -268,7 +268,7 @@ export const rooms: Chapter[] = [
   {
     key: 'coachhouse',
     mechanism: 'carriageyard',
-    name: { ru: 'Каретный сарай', en: 'Coach House' },
+    name: 'Coach House',
     grid: grids[5],
     entry: vec(0.45, 2.35, 1.5),
     aim: vec(0.2, -1.5, -1.35),
@@ -290,7 +290,7 @@ export const rooms: Chapter[] = [
   {
     key: 'joinery',
     mechanism: 'marquetrywall',
-    name: { ru: 'Салон краснодеревщика', en: 'Cabinetmaker’s Parlour' },
+    name: 'Cabinetmaker’s Parlour',
     grid: grids[4],
     entry: vec(0.32, -0.25, 1.42),
     aim: vec(-2.36, -1.05, -3.98),
@@ -311,7 +311,7 @@ export const rooms: Chapter[] = [
   {
     key: 'locksmith',
     mechanism: 'exhibitionsafe',
-    name: { ru: 'Мастерская замочника', en: 'Locksmith’s Workshop' },
+    name: 'Locksmith’s Workshop',
     grid: grids[3],
     entry: vec(-0.92, -0.68, 2.93),
     aim: vec(0, -1.58, -2.57),
@@ -331,7 +331,7 @@ export const rooms: Chapter[] = [
   {
     key: 'library',
     mechanism: 'shelflift',
-    name: { ru: 'Библиотека редких изданий', en: 'Rare Books Library' },
+    name: 'Rare Books Library',
     grid: grids[4],
     entry: vec(0.95, -1.4, 2.2),
     aim: vec(-0.87, -0.55, -3.58),
@@ -350,7 +350,7 @@ export const rooms: Chapter[] = [
   {
     key: 'gamesroom',
     mechanism: 'tableautomaton',
-    name: { ru: 'Салон Арлекина', en: 'The Harlequin’s Parlour' },
+    name: 'The Harlequin’s Parlour',
     grid: grids[4],
     entry: vec(0.48, -1.35, 1.95),
     aim: vec(-0.83, -1.43, -1.49),
@@ -374,7 +374,7 @@ export const rooms: Chapter[] = [
   {
     key: 'nursery',
     mechanism: 'dollhouse',
-    name: { ru: 'Детская', en: 'The Nursery' },
+    name: 'The Nursery',
     grid: grids[3],
     entry: vec(-0.58, -1.43, 2.63),
     aim: vec(0.1, -1.64, -2.44),
